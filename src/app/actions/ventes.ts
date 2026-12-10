@@ -1,0 +1,62 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { sql } from "@/lib/db";
+import { exigerSession } from "@/lib/session";
+
+const schemaVente = z.object({
+  lignes: z
+    .array(z.object({ produitId: z.number().int().positive(), quantite: z.number().int().positive() }))
+    .min(1, "Le panier est vide."),
+  modePaiement: z.enum(["especes", "mobile_money", "carte", "credit"]),
+  client: z.string().trim().max(100).optional(),
+});
+
+export type ResultatVente = { ok: true; venteId: number; total: number } | { ok: false; erreur: string };
+
+export async function enregistrerVente(donnees: unknown): Promise<ResultatVente> {
+  const s = await exigerSession();
+  const r = schemaVente.safeParse(donnees);
+  if (!r.success) return { ok: false, erreur: r.error.issues[0].message };
+  const { lignes, modePaiement, client } = r.data;
+
+  try {
+    const res = await sql.begin(async (tx) => {
+      let total = 0;
+      let benefice = 0;
+      const details: { id: number; nom: string; q: number; pv: number; pa: number }[] = [];
+
+      for (const l of lignes) {
+        // Verrouille la ligne pour éviter deux ventes simultanées du même stock
+        const [p] = await tx`
+          SELECT id, nom, prix_vente, prix_achat, stock FROM produits
+          WHERE id = ${l.produitId} AND boutique_id = ${s.boutiqueId} AND actif FOR UPDATE`;
+        if (!p) throw new Error("Produit introuvable.");
+        if (p.stock < l.quantite) throw new Error(`Stock insuffisant pour « ${p.nom} » (reste ${p.stock}).`);
+        total += p.prix_vente * l.quantite;
+        benefice += (p.prix_vente - p.prix_achat) * l.quantite;
+        details.push({ id: p.id, nom: p.nom, q: l.quantite, pv: p.prix_vente, pa: p.prix_achat });
+      }
+
+      const [v] = await tx`
+        INSERT INTO ventes (boutique_id, utilisateur_id, total, benefice, mode_paiement, client)
+        VALUES (${s.boutiqueId}, ${s.utilisateurId}, ${total}, ${benefice}, ${modePaiement}, ${client || null})
+        RETURNING id`;
+
+      for (const d of details) {
+        await tx`INSERT INTO lignes_vente (vente_id, produit_id, nom_produit, quantite, prix_unitaire, prix_achat)
+                 VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa})`;
+        await tx`UPDATE produits SET stock = stock - ${d.q} WHERE id = ${d.id}`;
+      }
+      return { venteId: v.id as number, total };
+    });
+
+    revalidatePath("/ventes");
+    revalidatePath("/produits");
+    revalidatePath("/tableau-de-bord");
+    return { ok: true, ...res };
+  } catch (e) {
+    return { ok: false, erreur: e instanceof Error ? e.message : "Erreur inconnue." };
+  }
+}

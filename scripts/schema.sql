@@ -1,0 +1,66 @@
+-- ComptaBoutique : schéma de base de données (idempotent)
+
+CREATE TABLE IF NOT EXISTS boutiques (
+  id          SERIAL PRIMARY KEY,
+  nom         TEXT NOT NULL,
+  ville       TEXT,
+  devise      TEXT NOT NULL DEFAULT 'FCFA',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS utilisateurs (
+  id            SERIAL PRIMARY KEY,
+  boutique_id   INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  nom           TEXT NOT NULL,
+  telephone     TEXT NOT NULL UNIQUE,
+  mot_de_passe  TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'proprietaire',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS produits (
+  id            SERIAL PRIMARY KEY,
+  boutique_id   INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  nom           TEXT NOT NULL,
+  categorie     TEXT,
+  prix_achat    INTEGER NOT NULL DEFAULT 0,
+  prix_vente    INTEGER NOT NULL DEFAULT 0,
+  stock         INTEGER NOT NULL DEFAULT 0,
+  seuil_alerte  INTEGER NOT NULL DEFAULT 5,
+  actif         BOOLEAN NOT NULL DEFAULT true,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS produits_boutique_idx ON produits(boutique_id);
+
+CREATE TABLE IF NOT EXISTS ventes (
+  id              SERIAL PRIMARY KEY,
+  boutique_id     INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  utilisateur_id  INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  total           INTEGER NOT NULL,
+  benefice        INTEGER NOT NULL DEFAULT 0,
+  mode_paiement   TEXT NOT NULL DEFAULT 'especes',
+  client          TEXT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ventes_boutique_date_idx ON ventes(boutique_id, created_at);
+
+CREATE TABLE IF NOT EXISTS lignes_vente (
+  id             SERIAL PRIMARY KEY,
+  vente_id       INTEGER NOT NULL REFERENCES ventes(id) ON DELETE CASCADE,
+  produit_id     INTEGER REFERENCES produits(id) ON DELETE SET NULL,
+  nom_produit    TEXT NOT NULL,
+  quantite       INTEGER NOT NULL,
+  prix_unitaire  INTEGER NOT NULL,
+  prix_achat     INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS depenses (
+  id            SERIAL PRIMARY KEY,
+  boutique_id   INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  libelle       TEXT NOT NULL,
+  categorie     TEXT NOT NULL DEFAULT 'autre',
+  montant       INTEGER NOT NULL,
+  date_depense  DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS depenses_boutique_date_idx ON depenses(boutique_id, date_depense);

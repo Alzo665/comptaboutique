@@ -1,0 +1,16 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "ComptaBoutique",
+  description: "Gestion simple de stock, ventes et dépenses pour les boutiques.",
+};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#17804a" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr">
+      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">{children}</body>
+    </html>
+  );
+}

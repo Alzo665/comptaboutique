@@ -1,0 +1,41 @@
+# ComptaBoutique
+
+Application web de gestion pour petites boutiques (Afrique francophone) : stock, caisse, dépenses et bénéfices, en FCFA. Fonctionne sur téléphone et ordinateur.
+
+## Fonctionnalités (version 0.1)
+
+- **Inscription / connexion** par numéro de téléphone + mot de passe (une boutique par compte)
+- **Stock** : produits, prix d'achat et de vente, réapprovisionnement, alerte de stock bas, valeur du stock
+- **Caisse** : panier tactile, paiement Espèces / Mobile Money / Carte / Crédit, stock déduit automatiquement, historique
+- **Dépenses** : par catégorie (loyer, salaires, électricité…), total du mois
+- **Tableau de bord** : ventes, marge brute, dépenses et bénéfice net du jour et du mois, ruptures, meilleures ventes
+
+Technologies : Next.js 15, PostgreSQL, Tailwind CSS.
+
+## Mettre en ligne sur Vercel (gratuit)
+
+1. Sur [vercel.com](https://vercel.com) : **Add New → Project**, puis importez le dépôt `Alzo665/comptaboutique`.
+2. Avant de cliquer sur Deploy, ouvrez **Environment Variables** et ajoutez :
+   - `SESSION_SECRET` : une longue phrase secrète au hasard (32 caractères ou plus).
+3. Cliquez sur **Deploy** (le premier déploiement peut échouer faute de base de données, c'est normal).
+4. Dans le projet Vercel : onglet **Storage → Create Database → Neon (Postgres)**, puis reliez-la au projet. Vercel ajoute automatiquement `DATABASE_URL`.
+5. Onglet **Deployments** → les trois points du dernier déploiement → **Redeploy**.
+
+Les tables sont créées automatiquement à chaque déploiement.
+
+## Lancer sur son ordinateur
+
+```bash
+cp .env.example .env.local   # puis remplissez DATABASE_URL et SESSION_SECRET
+npm install
+npm run db:init
+npm run dev                  # http://localhost:3000
+```
+
+## Prochaines étapes possibles
+
+- Plusieurs vendeurs par boutique (rôles gérant / vendeur)
+- Suivi des ventes à crédit et remboursements clients
+- Reçu imprimable / envoi par WhatsApp
+- Rapports exportables (PDF, Excel)
+- Mode hors ligne
