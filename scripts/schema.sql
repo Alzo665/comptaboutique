@@ -64,3 +64,20 @@ CREATE TABLE IF NOT EXISTS depenses (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS depenses_boutique_date_idx ON depenses(boutique_id, date_depense);
+
+CREATE TABLE IF NOT EXISTS dettes (
+  id                 SERIAL PRIMARY KEY,
+  boutique_id        INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  type               TEXT NOT NULL DEFAULT 'client',   -- 'client' = on me doit, 'fournisseur' = je dois
+  personne           TEXT NOT NULL,
+  telephone          TEXT,
+  montant            INTEGER NOT NULL,
+  description        TEXT,
+  vente_id           INTEGER REFERENCES ventes(id) ON DELETE SET NULL,
+  date_dette         DATE NOT NULL DEFAULT CURRENT_DATE,
+  echeance           DATE,
+  rembourse          BOOLEAN NOT NULL DEFAULT false,
+  date_remboursement TIMESTAMPTZ,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS dettes_boutique_idx ON dettes(boutique_id, rembourse);

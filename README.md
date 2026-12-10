@@ -8,6 +8,7 @@ Application web de gestion pour petites boutiques (Afrique francophone) : stock,
 - **Stock** : produits, prix d'achat et de vente, réapprovisionnement, alerte de stock bas, valeur du stock
 - **Caisse** : panier tactile, paiement Espèces / Mobile Money / Carte / Crédit, stock déduit automatiquement, historique
 - **Dépenses** : par catégorie (loyer, salaires, électricité…), total du mois
+- **Dettes** : ce que les clients me doivent et ce que je dois aux fournisseurs, case à cocher « remboursée », échéances et retards ; une vente « À crédit » crée la dette automatiquement
 - **Tableau de bord** : ventes, marge brute, dépenses et bénéfice net du jour et du mois, ruptures, meilleures ventes
 
 Technologies : Next.js 15, PostgreSQL, Tailwind CSS.
@@ -35,7 +36,6 @@ npm run dev                  # http://localhost:3000
 ## Prochaines étapes possibles
 
 - Plusieurs vendeurs par boutique (rôles gérant / vendeur)
-- Suivi des ventes à crédit et remboursements clients
 - Reçu imprimable / envoi par WhatsApp
 - Rapports exportables (PDF, Excel)
 - Mode hors ligne

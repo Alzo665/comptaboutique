@@ -48,7 +48,7 @@ export function Caisse({ produits }: { produits: P[] }) {
         client: client || undefined,
       });
       if (r.ok) {
-        setRecu(`Vente n°${r.venteId} enregistrée : ${fcfa(r.total)}`);
+        setRecu(`Vente n°${r.venteId} enregistrée : ${fcfa(r.total)}${mode === "credit" ? " (ajoutée aux dettes)" : ""}`);
         setPanier({}); setClient("");
         router.refresh();
       } else {
@@ -112,7 +112,7 @@ export function Caisse({ produits }: { produits: P[] }) {
           </select>
         </div>
         <div>
-          <label className="etiquette">Client (facultatif)</label>
+          <label className="etiquette">Client {mode === "credit" ? "(obligatoire pour un crédit)" : "(facultatif)"}</label>
           <input className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
         </div>
         {erreur && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}

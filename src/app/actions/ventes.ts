@@ -20,6 +20,9 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
   const r = schemaVente.safeParse(donnees);
   if (!r.success) return { ok: false, erreur: r.error.issues[0].message };
   const { lignes, modePaiement, client } = r.data;
+  if (modePaiement === "credit" && !client) {
+    return { ok: false, erreur: "Pour une vente à crédit, indiquez le nom du client." };
+  }
 
   try {
     const res = await sql.begin(async (tx) => {
@@ -49,12 +52,18 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
                  VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa})`;
         await tx`UPDATE produits SET stock = stock - ${d.q} WHERE id = ${d.id}`;
       }
+      if (modePaiement === "credit") {
+        const articles = details.map((d) => `${d.nom} × ${d.q}`).join(", ");
+        await tx`INSERT INTO dettes (boutique_id, type, personne, montant, description, vente_id)
+                 VALUES (${s.boutiqueId}, 'client', ${client!}, ${total}, ${`Vente n°${v.id} : ${articles}`}, ${v.id})`;
+      }
       return { venteId: v.id as number, total };
     });
 
     revalidatePath("/ventes");
     revalidatePath("/produits");
     revalidatePath("/tableau-de-bord");
+    revalidatePath("/dettes");
     return { ok: true, ...res };
   } catch (e) {
     return { ok: false, erreur: e instanceof Error ? e.message : "Erreur inconnue." };

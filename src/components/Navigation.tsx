@@ -8,6 +8,7 @@ const LIENS = [
   { href: "/ventes", label: "Caisse", icone: "🧾" },
   { href: "/produits", label: "Stock", icone: "📦" },
   { href: "/depenses", label: "Dépenses", icone: "💸" },
+  { href: "/dettes", label: "Dettes", icone: "📒" },
 ];
 
 export function Navigation() {
@@ -24,7 +25,7 @@ export function Navigation() {
         ))}
       </nav>
       {/* Téléphone : barre en bas */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-gray-200 bg-white sm:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-gray-200 bg-white sm:hidden">
         {LIENS.map((l) => (
           <Link key={l.href} href={l.href}
             className={`flex flex-col items-center py-2 text-xs ${chemin.startsWith(l.href) ? "text-marque-700 font-semibold" : "text-gray-500"}`}>

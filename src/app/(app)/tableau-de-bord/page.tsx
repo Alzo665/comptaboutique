@@ -9,7 +9,7 @@ export default async function TableauDeBord() {
   const s = await exigerSession();
   const b = s.boutiqueId;
 
-  const [[jour], [mois], [depJour], [depMois], ruptures, dernieres, top] = await Promise.all([
+  const [[jour], [mois], [depJour], [depMois], ruptures, dernieres, top, [dettes]] = await Promise.all([
     sql`SELECT COALESCE(SUM(total),0)::int AS ca, COALESCE(SUM(benefice),0)::int AS benef, COUNT(*)::int AS nb
         FROM ventes WHERE boutique_id = ${b} AND created_at >= date_trunc('day', now())`,
     sql`SELECT COALESCE(SUM(total),0)::int AS ca, COALESCE(SUM(benefice),0)::int AS benef, COUNT(*)::int AS nb
@@ -26,6 +26,10 @@ export default async function TableauDeBord() {
         FROM lignes_vente lv JOIN ventes v ON v.id = lv.vente_id
         WHERE v.boutique_id = ${b} AND v.created_at >= date_trunc('month', now())
         GROUP BY lv.nom_produit ORDER BY qte DESC LIMIT 5`,
+    sql`SELECT COALESCE(SUM(montant) FILTER (WHERE type = 'client'),0)::int AS clients,
+               COALESCE(SUM(montant) FILTER (WHERE type = 'fournisseur'),0)::int AS fournisseurs,
+               COUNT(*) FILTER (WHERE echeance < CURRENT_DATE)::int AS en_retard
+        FROM dettes WHERE boutique_id = ${b} AND NOT rembourse`,
   ]);
 
   const netJour = jour.benef - depJour.total;
@@ -57,6 +61,17 @@ export default async function TableauDeBord() {
           <Tuile titre="Bénéfice net" valeur={fcfa(netMois)} accent={netMois >= 0 ? "pos" : "neg"} />
         </div>
       </section>
+
+      <Link href="/dettes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
+        <div>
+          <p className="font-semibold">📒 Dettes en cours</p>
+          {dettes.en_retard > 0 && <p className="text-xs font-semibold text-red-600">⚠️ {dettes.en_retard} en retard</p>}
+        </div>
+        <div className="flex gap-6 text-sm">
+          <div><p className="text-xs text-gray-500">On me doit</p><p className="font-bold text-marque-700">{fcfa(dettes.clients)}</p></div>
+          <div><p className="text-xs text-gray-500">Je dois</p><p className="font-bold text-red-600">{fcfa(dettes.fournisseurs)}</p></div>
+        </div>
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="carte">
