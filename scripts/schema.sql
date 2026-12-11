@@ -91,3 +91,20 @@ CREATE TABLE IF NOT EXISTS tentatives_reinit (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS tentatives_reinit_tel_idx ON tentatives_reinit(telephone, created_at);
+
+-- Abonnement : date de fin par boutique (30 jours d'essai à l'inscription)
+ALTER TABLE boutiques ADD COLUMN IF NOT EXISTS abonnement_fin TIMESTAMPTZ;
+-- Boutiques déjà inscrites avant l'abonnement : 30 jours offerts à partir de la mise en place
+UPDATE boutiques SET abonnement_fin = now() + interval '30 days' WHERE abonnement_fin IS NULL;
+ALTER TABLE boutiques ALTER COLUMN abonnement_fin SET DEFAULT now() + interval '30 days';
+
+CREATE TABLE IF NOT EXISTS paiements_abonnement (
+  id           SERIAL PRIMARY KEY,
+  boutique_id  INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  mois         INTEGER NOT NULL CHECK (mois > 0),
+  montant      INTEGER NOT NULL,
+  ancienne_fin TIMESTAMPTZ,
+  nouvelle_fin TIMESTAMPTZ NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS paiements_abonnement_boutique_idx ON paiements_abonnement(boutique_id, created_at);

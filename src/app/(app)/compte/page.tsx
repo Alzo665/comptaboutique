@@ -1,6 +1,9 @@
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
+import Link from "next/link";
 import { obtenirT } from "@/lib/i18n/serveur";
+import { etatAbonnement } from "@/lib/abonnement";
+import { dateCourte } from "@/lib/format";
 import { ChangerMotDePasse } from "./ChangerMotDePasse";
 import { CodeSecours } from "./CodeSecours";
 
@@ -13,6 +16,7 @@ export default async function Compte({
 }) {
   const s = await exigerSession();
   const t = await obtenirT();
+  const abo = await etatAbonnement(s);
   const { bienvenue, reinitialise } = await searchParams;
   const [u] = await sql`SELECT telephone, code_secours IS NOT NULL AS a_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
 
@@ -35,6 +39,16 @@ export default async function Compte({
         <p className="font-semibold">{s.nom}</p>
         <p className="text-sm text-gray-600">{s.boutique} · {u?.telephone}</p>
       </section>
+
+      <Link href="/abonnement" className="carte flex items-center justify-between gap-3 hover:border-marque-500">
+        <div>
+          <p className="font-semibold">💳 {t("abo.titre")}</p>
+          <p className={`text-sm ${abo.actif ? "text-marque-700" : "text-red-600"}`}>
+            {abo.actif ? t("abo.actifJusquau", { date: dateCourte(abo.fin) }) : t("abo.expireDepuis", { date: dateCourte(abo.fin) })}
+          </p>
+        </div>
+        <span className="text-gray-400">›</span>
+      </Link>
 
       <section className="carte space-y-3">
         <h2 className="text-lg font-semibold">{t("compte.codeTitre")}</h2>

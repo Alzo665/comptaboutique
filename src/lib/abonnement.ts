@@ -1,0 +1,45 @@
+import "server-only";
+import { sql } from "@/lib/db";
+import type { Session } from "@/lib/session";
+
+export const PRIX_MENSUEL = 3000;
+
+/** Numéro Wave / Orange Money affiché aux boutiquiers (réglage Vercel PAIEMENT_NUMERO). */
+export function numeroPaiement(): string {
+  return process.env.PAIEMENT_NUMERO?.trim() || "";
+}
+
+/** Numéro au format international pour WhatsApp (ex. 221778886239). */
+export function numeroWhatsapp(): string {
+  const chiffres = numeroPaiement().replace(/\D/g, "").replace(/^00/, "");
+  if (!chiffres) return "";
+  return chiffres.length === 9 ? `221${chiffres}` : chiffres;
+}
+
+const neufDerniers = (t: string) => t.replace(/\D/g, "").slice(-9);
+
+/** L'utilisateur est-il l'administrateur (réglage Vercel ADMIN_TELEPHONES) ? */
+export async function estAdmin(utilisateurId: number): Promise<boolean> {
+  const admins = (process.env.ADMIN_TELEPHONES ?? "")
+    .split(",").map(neufDerniers).filter((t) => t.length === 9);
+  if (admins.length === 0) return false;
+  const [u] = await sql`SELECT telephone FROM utilisateurs WHERE id = ${utilisateurId}`;
+  return Boolean(u && admins.includes(neufDerniers(u.telephone)));
+}
+
+export type EtatAbonnement = { fin: Date; actif: boolean; joursRestants: number; admin: boolean };
+
+export async function etatAbonnement(s: Session): Promise<EtatAbonnement> {
+  const [[b], admin] = await Promise.all([
+    sql`SELECT abonnement_fin FROM boutiques WHERE id = ${s.boutiqueId}`,
+    estAdmin(s.utilisateurId),
+  ]);
+  const fin = b?.abonnement_fin ? new Date(b.abonnement_fin) : new Date(0);
+  const ms = fin.getTime() - Date.now();
+  return { fin, actif: admin || ms > 0, joursRestants: Math.max(0, Math.ceil(ms / 86_400_000)), admin };
+}
+
+/** Vrai si la boutique ne peut plus enregistrer (abonnement terminé, hors administrateur). */
+export async function abonnementBloque(s: Session): Promise<boolean> {
+  return !(await etatAbonnement(s)).actif;
+}

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
+import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
 
 const entier = z.coerce.number().int("err.entier").min(0, "err.negatif");
@@ -19,6 +20,7 @@ const schemaProduit = z.object({
 
 export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const r = schemaProduit.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
   const d = r.data;
@@ -41,6 +43,7 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
 
 export async function reapprovisionner(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const id = Number(fd.get("id"));
   const quantite = Number(fd.get("quantite"));
   if (!Number.isInteger(quantite) || quantite <= 0) return { erreur: "err.quantite" };
@@ -51,6 +54,7 @@ export async function reapprovisionner(_: EtatForm, fd: FormData): Promise<EtatF
 
 export async function archiverProduit(fd: FormData) {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return;
   await sql`UPDATE produits SET actif = false WHERE id = ${Number(fd.get("id"))} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/produits");
 }

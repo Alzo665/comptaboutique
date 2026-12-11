@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
+import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
 
 const dateOpt = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal(""));
@@ -25,6 +26,7 @@ function rafraichir() {
 
 export async function ajouterDette(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const r = schemaDette.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
   const d = r.data;
@@ -39,6 +41,7 @@ export async function ajouterDette(_: EtatForm, fd: FormData): Promise<EtatForm>
 /** Coche / décoche « remboursée ». */
 export async function basculerRemboursement(id: number, rembourse: boolean) {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return;
   await sql`
     UPDATE dettes SET rembourse = ${rembourse},
       date_remboursement = ${rembourse ? sql`now()` : null}
@@ -48,6 +51,7 @@ export async function basculerRemboursement(id: number, rembourse: boolean) {
 
 export async function supprimerDette(fd: FormData) {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return;
   await sql`DELETE FROM dettes WHERE id = ${Number(fd.get("id"))} AND boutique_id = ${s.boutiqueId}`;
   rafraichir();
 }

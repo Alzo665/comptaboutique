@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
+import { abonnementBloque } from "@/lib/abonnement";
 
 const schemaVente = z.object({
   lignes: z
@@ -24,6 +25,7 @@ class ErreurVente extends Error {
 
 export async function enregistrerVente(donnees: unknown): Promise<ResultatVente> {
   const s = await exigerSession();
+  if (await abonnementBloque(s)) return { ok: false, erreur: "err.abonnementExpire" };
   const r = schemaVente.safeParse(donnees);
   if (!r.success) return { ok: false, erreur: r.error.issues[0].message };
   const { lignes, modePaiement, client } = r.data;

@@ -237,6 +237,26 @@ export const fr = {
   "err.clientCredit": "Pour une vente à crédit, indiquez le nom du client.",
   "err.produitIntrouvable": "Produit introuvable.",
   "err.stockInsuffisant": "Stock insuffisant pour « {nom} » (reste {n}).",
+  // Abonnement
+  "abo.titre": "Abonnement",
+  "abo.actifJusquau": "✅ Actif jusqu’au {date}",
+  "abo.expireDepuis": "⛔ Terminé depuis le {date}",
+  "abo.joursRestants": "Il reste {n} jour(s).",
+  "abo.prix": "Prix : {prix} par mois.",
+  "abo.commentPayer": "Comment payer ?",
+  "abo.etape1": "Envoyez {prix} par Wave ou Orange Money à ce numéro :",
+  "abo.moyens": "Wave ou Orange Money. Pour plusieurs mois, envoyez le montant total (ex. 3 mois = 9 000 FCFA).",
+  "abo.etape2": "Envoyez la capture du paiement sur WhatsApp, avec le nom de votre boutique.",
+  "abo.etape3": "Votre abonnement est activé dès réception, en général dans la journée.",
+  "abo.whatsapp": "Envoyer la preuve sur WhatsApp",
+  "abo.messageWhatsapp": "Bonjour, j’ai payé l’abonnement ComptaBoutique pour la boutique « {boutique} » (téléphone {tel}).",
+  "abo.copier": "Copier le numéro",
+  "abo.copie": "Numéro copié ✓",
+  "abo.numeroManquant": "Numéro de paiement non configuré. Contactez la personne qui vous a présenté ComptaBoutique.",
+  "abo.bandeauExpire": "⛔ Votre abonnement est terminé. Vous pouvez consulter vos données, mais plus rien enregistrer. Payez {prix} pour continuer.",
+  "abo.bandeauBientot": "⏳ Votre abonnement se termine dans {n} jour(s).",
+  "abo.payer": "Payer maintenant",
+  "err.abonnementExpire": "Votre abonnement est terminé. Payez l’abonnement pour continuer à enregistrer.",
 } as const;
 
 export type Cle = keyof typeof fr;
