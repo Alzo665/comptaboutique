@@ -44,7 +44,7 @@ export const ff: Record<Cle, string> = {
   "accueil.atout2": "🧾 Hiisa kees jaawdo e ruttorde",
   "accueil.atout3": "💸 Kaalis jaltudo ceerndiraado pelle",
   "accueil.atout4": "📊 Nganaari hannde e lewru ndu wonaandu, njiya dum to gootel",
-  "accueil.creer": "Sos bitik maa ko alaa njoɓdi",
+  "accueil.creer": "Etto balɗe 30 ko alaa njoɓdi",
   "accueil.connexion": "Naatu",
 
   // Connexion / inscription
@@ -56,7 +56,7 @@ export const ff: Record<Cle, string> = {
   "connexion.pasDeCompte": "A alaa konte tawo?",
   "connexion.creer": "Sos bitik maa",
   "inscription.titre": "Sos bitik maa",
-  "inscription.sousTitre": "Ko alaa njoɓdi, ina gasa e hoore hojomaare.",
+  "inscription.sousTitre": "Balɗe 30 ko alaa njoɓdi, caggal ɗuum 3 000 FCFA lewru kala.",
   "inscription.boutique": "Innde bitik",
   "inscription.ville": "Wuro",
   "inscription.votreNom": "Innde maa",

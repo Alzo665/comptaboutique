@@ -1,25 +1,33 @@
 import { fr, type Cle } from "./fr";
-import { ff } from "./ff";
 
 export type { Cle };
-export type Langue = "fr" | "ff";
-export const LANGUES: { code: Langue; nom: string }[] = [
-  { code: "fr", nom: "Français" },
-  { code: "ff", nom: "Pulaar" },
-];
-export const COOKIE_LANGUE = "cb_langue";
+export type Dictionnaire = Record<Cle, string>;
 
-const DICTIONNAIRES: Record<Langue, Record<Cle, string>> = { fr, ff };
+export const LANGUES = [
+  { code: "fr", nom: "Français" },
+  { code: "wo", nom: "Wolof" },
+  { code: "ff", nom: "Pulaar" },
+  { code: "bm", nom: "Bamanankan" },
+  { code: "snk", nom: "Soninkanxaane" },
+  { code: "ha", nom: "Hausa" },
+  { code: "ln", nom: "Lingála" },
+  { code: "en", nom: "English" },
+  { code: "ar", nom: "العربية" },
+  { code: "pt", nom: "Português" },
+  { code: "es", nom: "Español" },
+] as const;
+export type Langue = (typeof LANGUES)[number]["code"];
+export const COOKIE_LANGUE = "cb_langue";
+export const LANGUES_RTL: readonly Langue[] = ["ar"];
 
 export function estLangue(v: unknown): v is Langue {
-  return v === "fr" || v === "ff";
+  return typeof v === "string" && LANGUES.some((l) => l.code === v);
 }
 
 export type Traduire = (cle: Cle | string, vars?: Record<string, string | number>) => string;
 
-/** Traduit une clé ; les clés inconnues (ex. message déjà rédigé) sont renvoyées telles quelles. */
-export function traducteur(langue: Langue): Traduire {
-  const dico = DICTIONNAIRES[langue];
+/** Traduit une clé ; repli sur le français, puis sur la clé elle-même (ex. message déjà rédigé). */
+export function creerTraducteur(dico: Partial<Dictionnaire>): Traduire {
   return (cle, vars) => {
     let texte: string = (dico as Record<string, string>)[cle] ?? (fr as Record<string, string>)[cle] ?? cle;
     if (vars) for (const [k, v] of Object.entries(vars)) texte = texte.replaceAll(`{${k}}`, String(v));

@@ -1,4 +1,4 @@
-// Textes en français (langue de référence). Chaque clé doit exister dans ff.ts.
+// Textes en français (langue de référence). Chaque clé doit exister dans les autres langues (sauf snk, incomplet).
 export const fr = {
   // Général
   "app.nom": "ComptaBoutique",
@@ -39,7 +39,7 @@ export const fr = {
   "accueil.atout2": "🧾 Caisse rapide et historique des ventes",
   "accueil.atout3": "💸 Dépenses classées par catégorie",
   "accueil.atout4": "📊 Bénéfice du jour et du mois en un coup d’œil",
-  "accueil.creer": "Créer ma boutique gratuitement",
+  "accueil.creer": "Essayer gratuitement pendant 30 jours",
   "accueil.connexion": "Se connecter",
 
   // Connexion / inscription
@@ -51,7 +51,7 @@ export const fr = {
   "connexion.pasDeCompte": "Pas encore de compte ?",
   "connexion.creer": "Créer ma boutique",
   "inscription.titre": "Créer ma boutique",
-  "inscription.sousTitre": "Gratuit, en moins d’une minute.",
+  "inscription.sousTitre": "30 jours gratuits, puis 3 000 FCFA par mois. Moins d’une minute.",
   "inscription.boutique": "Nom de la boutique",
   "inscription.ville": "Ville",
   "inscription.votreNom": "Votre nom",

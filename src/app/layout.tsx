@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { LangueProvider } from "@/components/Langue";
-import { lireLangue } from "@/lib/i18n/serveur";
+import { dictionnaire, lireLangue } from "@/lib/i18n/serveur";
+import { LANGUES_RTL } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,9 +13,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const langue = await lireLangue();
   return (
-    <html lang={langue}>
+    <html lang={langue} dir={LANGUES_RTL.includes(langue) ? "rtl" : "ltr"}>
       <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
-        <LangueProvider langue={langue}>{children}</LangueProvider>
+        <LangueProvider langue={langue} dico={dictionnaire(langue)}>{children}</LangueProvider>
       </body>
     </html>
   );
