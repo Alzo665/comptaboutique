@@ -2,6 +2,8 @@
 
 Application web de gestion pour petites boutiques (Afrique francophone) : stock, caisse, dépenses et bénéfices, en FCFA. Fonctionne sur téléphone et ordinateur.
 
+👉 **Essayer ComptaBoutique : [comptaboutique.vercel.app](https://comptaboutique.vercel.app)** (30 jours gratuits, puis 3 000 FCFA/mois par Wave ou Orange Money). Disponible en français, wolof, pulaar, bambara, haoussa, lingala, anglais, arabe, portugais et espagnol.
+
 ## Fonctionnalités (version 0.1)
 
 - **Inscription / connexion** par numéro de téléphone + mot de passe (une boutique par compte)
