@@ -9,7 +9,7 @@ export function numeroPaiement(): string {
   return process.env.PAIEMENT_NUMERO?.trim() || "";
 }
 
-/** Numéro au format international pour WhatsApp (ex. 221778886239). */
+/** Numéro au format international pour WhatsApp (ex. 221770000000). */
 export function numeroWhatsapp(): string {
   const chiffres = numeroPaiement().replace(/\D/g, "").replace(/^00/, "");
   if (!chiffres) return "";
