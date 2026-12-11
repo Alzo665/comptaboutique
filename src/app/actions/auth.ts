@@ -35,7 +35,7 @@ export async function inscrire(_: EtatForm, fd: FormData): Promise<EtatForm> {
   });
 
   await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: d.nom, boutique: d.boutique });
-  redirect("/tableau-de-bord");
+  redirect("/compte?bienvenue=1");
 }
 
 export async function connecter(_: EtatForm, fd: FormData): Promise<EtatForm> {

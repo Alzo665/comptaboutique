@@ -32,11 +32,19 @@ export default async function TableauDeBord() {
         FROM dettes WHERE boutique_id = ${b} AND NOT rembourse`,
   ]);
 
+  const [compte] = await sql`SELECT code_secours IS NULL AS sans_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
+
   const netJour = jour.benef - depJour.total;
   const netMois = mois.benef - depMois.total;
 
   return (
     <div className="space-y-6">
+      {compte?.sans_code && (
+        <Link href="/compte" className="block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          🔑 <strong>Protégez votre compte :</strong> créez votre code de secours pour pouvoir récupérer
+          votre compte si vous oubliez votre mot de passe. <span className="underline">Le créer maintenant</span>
+        </Link>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Bonjour {s.nom.split(" ")[0]} 👋</h1>
         <Link href="/ventes" className="btn">+ Nouvelle vente</Link>

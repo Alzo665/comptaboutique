@@ -23,6 +23,9 @@ export default function Connexion() {
         <Message etat={etat} />
         <BoutonEnvoi className="btn w-full">Se connecter</BoutonEnvoi>
       </Formulaire>
+      <Link href="/mot-de-passe-oublie" className="mt-4 text-center text-sm font-medium text-marque-600">
+        Mot de passe oublié ?
+      </Link>
       <p className="mt-6 text-sm text-gray-600">
         Pas encore de compte ? <Link href="/inscription" className="font-medium text-marque-600">Créer ma boutique</Link>
       </p>

@@ -81,3 +81,13 @@ CREATE TABLE IF NOT EXISTS dettes (
   created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS dettes_boutique_idx ON dettes(boutique_id, rembourse);
+
+-- Mot de passe oublié : code de secours (stocké haché) et limitation des essais
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS code_secours TEXT;
+
+CREATE TABLE IF NOT EXISTS tentatives_reinit (
+  id          SERIAL PRIMARY KEY,
+  telephone   TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tentatives_reinit_tel_idx ON tentatives_reinit(telephone, created_at);
