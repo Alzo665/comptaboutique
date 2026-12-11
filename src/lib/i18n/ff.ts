@@ -67,7 +67,7 @@ export const ff: Record<Cle, string> = {
 
   // Mot de passe oublié
   "oubli.titre": "Konngol suturo yejjitaama",
-  "oubli.explication": "Naannu telefon ma e kod ballal ma saa pari mbayla kongol sutura ma, woni mot de passe.",
+  "oubli.explication": "Naannu telefon ma e kod ballal ma saa pari mbayla konngol sutura ma, woni mot de passe.",
   "oubli.code": "Kod ballal",
   "oubli.nouveau": "Konngol suturo kesol",
   "oubli.confirmer": "Winndu konngol suturo ngol kadi",
@@ -224,7 +224,7 @@ export const ff: Record<Cle, string> = {
   "err.champsVides": "Hebbin nokkuuje ɗee fof.",
   "err.connexion": "Telefon walla konngol suturo moƴƴaani.",
   "err.codeInvalide": "Kod ballal oo moƴƴaani",
-  "err.motsDePasseDifferents": "Konnguɗi suturo ɗiɗi ɗii nanndaani",
+  "err.motsDePasseDifferents": "Konnguɗi sutura ɗiɗi ɗii nanndaani",
   "err.tropEssais": "Etaade keewii. Seŋo waktu gooto refti eto kadi.",
   "err.codeIncorrect": "Telefon walla kod ballal moƴƴaani.",
   "err.actuelManquant": "Winndu konngol suturo maa jooni",
