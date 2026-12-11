@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "./Langue";
 
 const LIENS = [
-  { href: "/tableau-de-bord", label: "Accueil", icone: "📊" },
-  { href: "/ventes", label: "Caisse", icone: "🧾" },
-  { href: "/produits", label: "Stock", icone: "📦" },
-  { href: "/depenses", label: "Dépenses", icone: "💸" },
-  { href: "/dettes", label: "Dettes", icone: "📒" },
+  { href: "/tableau-de-bord", label: "nav.accueil", icone: "📊" },
+  { href: "/ventes", label: "nav.caisse", icone: "🧾" },
+  { href: "/produits", label: "nav.stock", icone: "📦" },
+  { href: "/depenses", label: "nav.depenses", icone: "💸" },
+  { href: "/dettes", label: "nav.dettes", icone: "📒" },
 ];
 
 export function Navigation() {
   const chemin = usePathname();
+  const t = useT();
   return (
     <>
       {/* Ordinateur */}
@@ -20,7 +22,7 @@ export function Navigation() {
         {LIENS.map((l) => (
           <Link key={l.href} href={l.href}
             className={`rounded-lg px-3 py-2 text-sm font-medium ${chemin.startsWith(l.href) ? "bg-marque-50 text-marque-700" : "text-gray-600 hover:bg-gray-100"}`}>
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
       </nav>
@@ -29,7 +31,7 @@ export function Navigation() {
         {LIENS.map((l) => (
           <Link key={l.href} href={l.href}
             className={`flex flex-col items-center py-2 text-xs ${chemin.startsWith(l.href) ? "text-marque-700 font-semibold" : "text-gray-500"}`}>
-            <span className="text-lg">{l.icone}</span>{l.label}
+            <span className="text-lg">{l.icone}</span>{t(l.label)}
           </Link>
         ))}
       </nav>

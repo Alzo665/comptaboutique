@@ -4,11 +4,13 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
 import { fcfa, MODES_PAIEMENT } from "@/lib/format";
+import { useT } from "@/components/Langue";
 
 type P = { id: number; nom: string; prix_vente: number; stock: number };
 
 export function Caisse({ produits }: { produits: P[] }) {
   const router = useRouter();
+  const t = useT();
   const [panier, setPanier] = useState<Record<number, number>>({});
   const [recherche, setRecherche] = useState("");
   const [mode, setMode] = useState("especes");
@@ -48,23 +50,23 @@ export function Caisse({ produits }: { produits: P[] }) {
         client: client || undefined,
       });
       if (r.ok) {
-        setRecu(`Vente n°${r.venteId} enregistrée : ${fcfa(r.total)}${mode === "credit" ? " (ajoutée aux dettes)" : ""}`);
+        setRecu(t("caisse.recu", { id: r.venteId, total: fcfa(r.total) }) + (mode === "credit" ? t("caisse.ajouteeDettes") : ""));
         setPanier({}); setClient("");
         router.refresh();
       } else {
-        setErreur(r.erreur);
+        setErreur(t(r.erreur, r.vars));
       }
     });
   }
 
   if (produits.length === 0) {
-    return <p className="carte text-gray-500">Ajoutez d’abord des produits dans l’onglet <b>Stock</b>.</p>;
+    return <p className="carte text-gray-500">{t("caisse.ajouterProduits")}</p>;
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       <div className="space-y-3">
-        <input className="champ" placeholder="Rechercher un produit…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+        <input className="champ" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {visibles.map((p) => {
             const dansPanier = panier[p.id] ?? 0;
@@ -74,7 +76,7 @@ export function Caisse({ produits }: { produits: P[] }) {
                 className={`carte text-left transition hover:border-marque-500 disabled:opacity-40 ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
                 <p className="font-medium leading-tight">{p.nom}</p>
                 <p className="mt-1 text-sm text-marque-700">{fcfa(p.prix_vente)}</p>
-                <p className="text-xs text-gray-400">{p.stock === 0 ? "Rupture" : `Stock : ${p.stock}`}</p>
+                <p className="text-xs text-gray-400">{p.stock === 0 ? t("commun.rupture") : t("caisse.stockDe", { n: p.stock })}</p>
               </button>
             );
           })}
@@ -82,9 +84,9 @@ export function Caisse({ produits }: { produits: P[] }) {
       </div>
 
       <aside className="carte h-fit space-y-3 lg:sticky lg:top-20">
-        <h2 className="font-semibold">Panier</h2>
+        <h2 className="font-semibold">{t("caisse.panier")}</h2>
         {lignes.length === 0 ? (
-          <p className="text-sm text-gray-500">Touchez un produit pour l’ajouter.</p>
+          <p className="text-sm text-gray-500">{t("caisse.toucher")}</p>
         ) : (
           <ul className="divide-y divide-gray-100">
             {lignes.map(({ p, q }) => (
@@ -103,22 +105,22 @@ export function Caisse({ produits }: { produits: P[] }) {
           </ul>
         )}
         <div className="flex items-center justify-between border-t pt-3 text-lg font-bold">
-          <span>Total</span><span>{fcfa(total)}</span>
+          <span>{t("commun.total")}</span><span>{fcfa(total)}</span>
         </div>
         <div>
-          <label className="etiquette">Paiement</label>
+          <label className="etiquette">{t("commun.paiement")}</label>
           <select className="champ" value={mode} onChange={(e) => setMode(e.target.value)}>
-            {Object.entries(MODES_PAIEMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {MODES_PAIEMENT.map((k) => <option key={k} value={k}>{t(`paiement.${k}`)}</option>)}
           </select>
         </div>
         <div>
-          <label className="etiquette">Client {mode === "credit" ? "(obligatoire pour un crédit)" : "(facultatif)"}</label>
+          <label className="etiquette">{mode === "credit" ? t("caisse.clientCredit") : t("caisse.clientFacultatif")}</label>
           <input className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
         </div>
         {erreur && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
         {recu && <p className="rounded-lg bg-marque-50 px-3 py-2 text-sm text-marque-700">✅ {recu}</p>}
         <button className="btn w-full py-3 text-lg" disabled={lignes.length === 0 || enCours} onClick={valider}>
-          {enCours ? "Enregistrement…" : "Valider la vente"}
+          {enCours ? t("caisse.enregistrement") : t("caisse.valider")}
         </button>
       </aside>
     </div>

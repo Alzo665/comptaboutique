@@ -6,16 +6,17 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { creerSession, supprimerSession } from "@/lib/session";
 
-export type EtatForm = { erreur?: string; ok?: string } | undefined;
+/** erreur / ok contiennent une clé de traduction (voir src/lib/i18n/fr.ts). */
+export type EtatForm = { erreur?: string; ok?: string; vars?: Record<string, string | number> } | undefined;
 
 const tel = (v: string) => v.replace(/[\s.-]/g, "");
 
 const schemaInscription = z.object({
-  boutique: z.string().trim().min(2, "Nom de la boutique trop court"),
+  boutique: z.string().trim().min(2, "err.boutiqueCourt"),
   ville: z.string().trim().optional(),
-  nom: z.string().trim().min(2, "Votre nom est trop court"),
-  telephone: z.string().trim().min(8, "Numéro de téléphone invalide"),
-  motDePasse: z.string().min(6, "Le mot de passe doit faire au moins 6 caractères"),
+  nom: z.string().trim().min(2, "err.nomCourt"),
+  telephone: z.string().trim().min(8, "err.telephone"),
+  motDePasse: z.string().min(6, "err.motDePasseCourt"),
 });
 
 export async function inscrire(_: EtatForm, fd: FormData): Promise<EtatForm> {
@@ -25,7 +26,7 @@ export async function inscrire(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const telephone = tel(d.telephone);
 
   const existe = await sql`SELECT 1 FROM utilisateurs WHERE telephone = ${telephone}`;
-  if (existe.length) return { erreur: "Ce numéro est déjà utilisé. Connectez-vous." };
+  if (existe.length) return { erreur: "err.telephoneUtilise" };
 
   const hash = await bcrypt.hash(d.motDePasse, 10);
   const [u] = await sql.begin(async (tx) => {
@@ -41,14 +42,14 @@ export async function inscrire(_: EtatForm, fd: FormData): Promise<EtatForm> {
 export async function connecter(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const telephone = tel(String(fd.get("telephone") ?? ""));
   const motDePasse = String(fd.get("motDePasse") ?? "");
-  if (!telephone || !motDePasse) return { erreur: "Remplissez tous les champs." };
+  if (!telephone || !motDePasse) return { erreur: "err.champsVides" };
 
   const [u] = await sql`
     SELECT u.id, u.nom, u.mot_de_passe, u.boutique_id, b.nom AS boutique
     FROM utilisateurs u JOIN boutiques b ON b.id = u.boutique_id
     WHERE u.telephone = ${telephone}`;
   if (!u || !(await bcrypt.compare(motDePasse, u.mot_de_passe))) {
-    return { erreur: "Téléphone ou mot de passe incorrect." };
+    return { erreur: "err.connexion" };
   }
 
   await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: u.nom, boutique: u.boutique });

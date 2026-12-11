@@ -1,6 +1,6 @@
 export function fcfa(n: number | string | null | undefined) {
   const v = Number(n ?? 0);
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(v).replace(/ | /g, " ") + " FCFA";
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(v).replace(/ | /g, " ") + " FCFA";
 }
 
 export function dateCourte(d: Date | string) {
@@ -13,19 +13,8 @@ export function dateHeure(d: Date | string) {
   });
 }
 
-export const MODES_PAIEMENT: Record<string, string> = {
-  especes: "Espèces",
-  mobile_money: "Mobile Money",
-  carte: "Carte",
-  credit: "À crédit",
-};
-
-export const CATEGORIES_DEPENSE: Record<string, string> = {
-  loyer: "Loyer",
-  salaires: "Salaires",
-  electricite: "Électricité / eau",
-  transport: "Transport",
-  achat_stock: "Achat de marchandise",
-  taxes: "Taxes / impôts",
-  autre: "Autre",
-};
+// Les libellés sont traduits avec les clés « paiement.<code> » et « categorie.<code> ».
+export const MODES_PAIEMENT = ["especes", "mobile_money", "carte", "credit"] as const;
+export const CATEGORIES_DEPENSE = [
+  "loyer", "salaires", "electricite", "transport", "achat_stock", "taxes", "autre",
+] as const;

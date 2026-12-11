@@ -6,10 +6,10 @@ import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import type { EtatForm } from "./auth";
 
-const entier = z.coerce.number().int("Nombre entier attendu").min(0, "Valeur négative interdite");
+const entier = z.coerce.number().int("err.entier").min(0, "err.negatif");
 
 const schemaProduit = z.object({
-  nom: z.string().trim().min(1, "Nom du produit obligatoire"),
+  nom: z.string().trim().min(1, "err.nomProduit"),
   categorie: z.string().trim().optional(),
   prixAchat: entier,
   prixVente: entier,
@@ -36,17 +36,17 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
       VALUES (${s.boutiqueId}, ${d.nom}, ${d.categorie || null}, ${d.prixAchat}, ${d.prixVente}, ${d.stock}, ${d.seuilAlerte})`;
   }
   revalidatePath("/produits");
-  return { ok: id ? "Produit modifié." : "Produit ajouté." };
+  return { ok: id ? "ok.produitModifie" : "ok.produitAjoute" };
 }
 
 export async function reapprovisionner(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerSession();
   const id = Number(fd.get("id"));
   const quantite = Number(fd.get("quantite"));
-  if (!Number.isInteger(quantite) || quantite <= 0) return { erreur: "Quantité invalide." };
+  if (!Number.isInteger(quantite) || quantite <= 0) return { erreur: "err.quantite" };
   await sql`UPDATE produits SET stock = stock + ${quantite} WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/produits");
-  return { ok: `+${quantite} en stock.` };
+  return { ok: "ok.plusEnStock", vars: { n: quantite } };
 }
 
 export async function archiverProduit(fd: FormData) {

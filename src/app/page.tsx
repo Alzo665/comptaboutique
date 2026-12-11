@@ -1,25 +1,29 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SelecteurLangue } from "@/components/Langue";
+import { obtenirT } from "@/lib/i18n/serveur";
 import { lireSession } from "@/lib/session";
 
 export default async function Accueil() {
   if (await lireSession()) redirect("/tableau-de-bord");
+  const t = await obtenirT();
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
-      <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-marque-600">ComptaBoutique</p>
-      <h1 className="text-4xl font-bold leading-tight">Gérez votre boutique simplement, depuis votre téléphone.</h1>
-      <p className="mt-4 text-lg text-gray-600">
-        Stock, ventes, dépenses et bénéfices au même endroit. En francs CFA, en espèces ou en Mobile Money.
-      </p>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold uppercase tracking-wide text-marque-600">{t("app.nom")}</p>
+        <SelecteurLangue />
+      </div>
+      <h1 className="text-4xl font-bold leading-tight">{t("accueil.titre")}</h1>
+      <p className="mt-4 text-lg text-gray-600">{t("accueil.sousTitre")}</p>
       <ul className="mt-8 grid gap-3 text-gray-700 sm:grid-cols-2">
-        <li className="carte">📦 Suivi du stock avec alertes de rupture</li>
-        <li className="carte">🧾 Caisse rapide et historique des ventes</li>
-        <li className="carte">💸 Dépenses classées par catégorie</li>
-        <li className="carte">📊 Bénéfice du jour et du mois en un coup d’œil</li>
+        <li className="carte">{t("accueil.atout1")}</li>
+        <li className="carte">{t("accueil.atout2")}</li>
+        <li className="carte">{t("accueil.atout3")}</li>
+        <li className="carte">{t("accueil.atout4")}</li>
       </ul>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/inscription" className="btn px-6 py-3 text-lg">Créer ma boutique gratuitement</Link>
-        <Link href="/connexion" className="btn-sec px-6 py-3 text-lg">Se connecter</Link>
+        <Link href="/inscription" className="btn px-6 py-3 text-lg">{t("accueil.creer")}</Link>
+        <Link href="/connexion" className="btn-sec px-6 py-3 text-lg">{t("accueil.connexion")}</Link>
       </div>
     </main>
   );

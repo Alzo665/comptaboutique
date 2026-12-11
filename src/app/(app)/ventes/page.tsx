@@ -1,12 +1,14 @@
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
-import { fcfa, dateHeure, MODES_PAIEMENT } from "@/lib/format";
+import { fcfa, dateHeure } from "@/lib/format";
+import { obtenirT } from "@/lib/i18n/serveur";
 import { Caisse } from "./Caisse";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageVentes() {
   const s = await exigerSession();
+  const t = await obtenirT();
   const [produits, ventes] = await Promise.all([
     sql<{ id: number; nom: string; prix_vente: number; stock: number }[]>`
       SELECT id, nom, prix_vente, stock FROM produits
@@ -20,16 +22,16 @@ export default async function PageVentes() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Caisse</h1>
+      <h1 className="text-2xl font-bold">{t("caisse.titre")}</h1>
       <Caisse produits={[...produits]} />
 
       <section className="carte overflow-x-auto">
-        <h2 className="mb-3 font-semibold">Historique des ventes</h2>
+        <h2 className="mb-3 font-semibold">{t("caisse.historique")}</h2>
         {ventes.length === 0 ? (
-          <p className="text-sm text-gray-500">Aucune vente pour le moment.</p>
+          <p className="text-sm text-gray-500">{t("caisse.aucuneVente")}</p>
         ) : (
           <table className="tableau">
-            <thead><tr><th>N°</th><th>Date</th><th>Articles</th><th>Client</th><th>Paiement</th><th className="text-right">Total</th></tr></thead>
+            <thead><tr><th>{t("caisse.colNumero")}</th><th>{t("commun.date")}</th><th>{t("caisse.colArticles")}</th><th>{t("commun.client")}</th><th>{t("commun.paiement")}</th><th className="text-right">{t("commun.total")}</th></tr></thead>
             <tbody>
               {ventes.map((v) => (
                 <tr key={v.id}>
@@ -37,7 +39,7 @@ export default async function PageVentes() {
                   <td className="whitespace-nowrap">{dateHeure(v.created_at)}</td>
                   <td className="max-w-xs truncate" title={v.articles}>{v.articles}</td>
                   <td>{v.client || "—"}</td>
-                  <td>{MODES_PAIEMENT[v.mode_paiement]}</td>
+                  <td>{t(`paiement.${v.mode_paiement}`)}</td>
                   <td className="whitespace-nowrap text-right font-medium">{fcfa(v.total)}</td>
                 </tr>
               ))}

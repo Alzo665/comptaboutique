@@ -10,11 +10,11 @@ const dateOpt = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal(
 
 const schemaDette = z.object({
   type: z.enum(["client", "fournisseur"]),
-  personne: z.string().trim().min(1, "Nom de la personne obligatoire"),
+  personne: z.string().trim().min(1, "err.nomPersonne"),
   telephone: z.string().trim().optional(),
-  montant: z.coerce.number().int().positive("Le montant doit être positif"),
+  montant: z.coerce.number().int().positive("err.montantPositif"),
   description: z.string().trim().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "err.date"),
   echeance: dateOpt,
 });
 
@@ -33,7 +33,7 @@ export async function ajouterDette(_: EtatForm, fd: FormData): Promise<EtatForm>
     VALUES (${s.boutiqueId}, ${d.type}, ${d.personne}, ${d.telephone || null}, ${d.montant},
             ${d.description || null}, ${d.date}, ${d.echeance || null})`;
   rafraichir();
-  return { ok: "Dette enregistrée." };
+  return { ok: "ok.dette" };
 }
 
 /** Coche / décoche « remboursée ». */

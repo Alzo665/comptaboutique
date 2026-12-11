@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
-import { fcfa, dateHeure, MODES_PAIEMENT } from "@/lib/format";
+import { fcfa, dateHeure } from "@/lib/format";
+import { obtenirT } from "@/lib/i18n/serveur";
 
 export const dynamic = "force-dynamic";
 
 export default async function TableauDeBord() {
   const s = await exigerSession();
+  const t = await obtenirT();
   const b = s.boutiqueId;
 
   const [[jour], [mois], [depJour], [depMois], ruptures, dernieres, top, [dettes]] = await Promise.all([
@@ -41,58 +43,57 @@ export default async function TableauDeBord() {
     <div className="space-y-6">
       {compte?.sans_code && (
         <Link href="/compte" className="block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          🔑 <strong>Protégez votre compte :</strong> créez votre code de secours pour pouvoir récupérer
-          votre compte si vous oubliez votre mot de passe. <span className="underline">Le créer maintenant</span>
+          {t("tdb.protegez")} <span className="underline">{t("tdb.creerMaintenant")}</span>
         </Link>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Bonjour {s.nom.split(" ")[0]} 👋</h1>
-        <Link href="/ventes" className="btn">+ Nouvelle vente</Link>
+        <h1 className="text-2xl font-bold">{t("tdb.bonjour", { nom: s.nom.split(" ")[0] })}</h1>
+        <Link href="/ventes" className="btn">{t("tdb.nouvelleVente")}</Link>
       </div>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">Aujourd’hui</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">{t("tdb.aujourdhui")}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tuile titre="Ventes" valeur={fcfa(jour.ca)} detail={`${jour.nb} vente(s)`} />
-          <Tuile titre="Marge brute" valeur={fcfa(jour.benef)} />
-          <Tuile titre="Dépenses" valeur={fcfa(depJour.total)} />
-          <Tuile titre="Bénéfice net" valeur={fcfa(netJour)} accent={netJour >= 0 ? "pos" : "neg"} />
+          <Tuile titre={t("tdb.ventes")} valeur={fcfa(jour.ca)} detail={t("tdb.nbVentes", { n: jour.nb })} />
+          <Tuile titre={t("tdb.margeBrute")} valeur={fcfa(jour.benef)} />
+          <Tuile titre={t("tdb.depenses")} valeur={fcfa(depJour.total)} />
+          <Tuile titre={t("tdb.beneficeNet")} valeur={fcfa(netJour)} accent={netJour >= 0 ? "pos" : "neg"} />
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">Ce mois-ci</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">{t("tdb.ceMois")}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tuile titre="Ventes" valeur={fcfa(mois.ca)} detail={`${mois.nb} vente(s)`} />
-          <Tuile titre="Marge brute" valeur={fcfa(mois.benef)} />
-          <Tuile titre="Dépenses" valeur={fcfa(depMois.total)} />
-          <Tuile titre="Bénéfice net" valeur={fcfa(netMois)} accent={netMois >= 0 ? "pos" : "neg"} />
+          <Tuile titre={t("tdb.ventes")} valeur={fcfa(mois.ca)} detail={t("tdb.nbVentes", { n: mois.nb })} />
+          <Tuile titre={t("tdb.margeBrute")} valeur={fcfa(mois.benef)} />
+          <Tuile titre={t("tdb.depenses")} valeur={fcfa(depMois.total)} />
+          <Tuile titre={t("tdb.beneficeNet")} valeur={fcfa(netMois)} accent={netMois >= 0 ? "pos" : "neg"} />
         </div>
       </section>
 
       <Link href="/dettes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
         <div>
-          <p className="font-semibold">📒 Dettes en cours</p>
-          {dettes.en_retard > 0 && <p className="text-xs font-semibold text-red-600">⚠️ {dettes.en_retard} en retard</p>}
+          <p className="font-semibold">{t("tdb.dettesEnCours")}</p>
+          {dettes.en_retard > 0 && <p className="text-xs font-semibold text-red-600">{t("tdb.enRetard", { n: dettes.en_retard })}</p>}
         </div>
         <div className="flex gap-6 text-sm">
-          <div><p className="text-xs text-gray-500">On me doit</p><p className="font-bold text-marque-700">{fcfa(dettes.clients)}</p></div>
-          <div><p className="text-xs text-gray-500">Je dois</p><p className="font-bold text-red-600">{fcfa(dettes.fournisseurs)}</p></div>
+          <div><p className="text-xs text-gray-500">{t("tdb.onMeDoit")}</p><p className="font-bold text-marque-700">{fcfa(dettes.clients)}</p></div>
+          <div><p className="text-xs text-gray-500">{t("tdb.jeDois")}</p><p className="font-bold text-red-600">{fcfa(dettes.fournisseurs)}</p></div>
         </div>
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="carte">
-          <h2 className="mb-3 font-semibold">⚠️ Stock bas</h2>
+          <h2 className="mb-3 font-semibold">{t("tdb.stockBas")}</h2>
           {ruptures.length === 0 ? (
-            <p className="text-sm text-gray-500">Aucun produit en alerte.</p>
+            <p className="text-sm text-gray-500">{t("tdb.aucuneAlerte")}</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {ruptures.map((p) => (
                 <li key={p.id} className="flex justify-between py-2 text-sm">
                   <span>{p.nom}</span>
                   <span className={p.stock === 0 ? "font-semibold text-red-600" : "text-amber-600"}>
-                    {p.stock === 0 ? "Rupture" : `${p.stock} restant(s)`}
+                    {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: p.stock })}
                   </span>
                 </li>
               ))}
@@ -101,9 +102,9 @@ export default async function TableauDeBord() {
         </section>
 
         <section className="carte">
-          <h2 className="mb-3 font-semibold">🏆 Meilleures ventes du mois</h2>
+          <h2 className="mb-3 font-semibold">{t("tdb.meilleures")}</h2>
           {top.length === 0 ? (
-            <p className="text-sm text-gray-500">Pas encore de ventes ce mois-ci.</p>
+            <p className="text-sm text-gray-500">{t("tdb.pasDeVentesMois")}</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {top.map((t) => (
@@ -118,9 +119,9 @@ export default async function TableauDeBord() {
       </div>
 
       <section className="carte">
-        <h2 className="mb-3 font-semibold">Dernières ventes</h2>
+        <h2 className="mb-3 font-semibold">{t("tdb.dernieresVentes")}</h2>
         {dernieres.length === 0 ? (
-          <p className="text-sm text-gray-500">Aucune vente enregistrée. <Link href="/ventes" className="text-marque-600">Faire une vente</Link></p>
+          <p className="text-sm text-gray-500">{t("tdb.aucuneVente")} <Link href="/ventes" className="text-marque-600">{t("tdb.faireVente")}</Link></p>
         ) : (
           <table className="tableau">
             <tbody>
@@ -128,7 +129,7 @@ export default async function TableauDeBord() {
                 <tr key={v.id}>
                   <td className="text-gray-500">{dateHeure(v.created_at)}</td>
                   <td>{v.client || "—"}</td>
-                  <td className="text-gray-500">{MODES_PAIEMENT[v.mode_paiement]}</td>
+                  <td className="text-gray-500">{t(`paiement.${v.mode_paiement}`)}</td>
                   <td className="text-right font-medium">{fcfa(v.total)}</td>
                 </tr>
               ))}

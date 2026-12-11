@@ -8,10 +8,10 @@ import { CATEGORIES_DEPENSE } from "@/lib/format";
 import type { EtatForm } from "./auth";
 
 const schemaDepense = z.object({
-  libelle: z.string().trim().min(1, "Libellé obligatoire"),
-  categorie: z.string().refine((c) => c in CATEGORIES_DEPENSE, "Catégorie invalide"),
-  montant: z.coerce.number().int().positive("Le montant doit être positif"),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide"),
+  libelle: z.string().trim().min(1, "err.libelle"),
+  categorie: z.enum(CATEGORIES_DEPENSE, "err.categorie"),
+  montant: z.coerce.number().int().positive("err.montantPositif"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "err.date"),
 });
 
 export async function ajouterDepense(_: EtatForm, fd: FormData): Promise<EtatForm> {
@@ -23,7 +23,7 @@ export async function ajouterDepense(_: EtatForm, fd: FormData): Promise<EtatFor
             VALUES (${s.boutiqueId}, ${d.libelle}, ${d.categorie}, ${d.montant}, ${d.date})`;
   revalidatePath("/depenses");
   revalidatePath("/tableau-de-bord");
-  return { ok: "Dépense enregistrée." };
+  return { ok: "ok.depense" };
 }
 
 export async function supprimerDepense(fd: FormData) {

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useOptimistic, useRef, useState, us
 import { ajouterDette, basculerRemboursement, supprimerDette } from "../../actions/dettes";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { fcfa, dateCourte } from "@/lib/format";
+import { useT } from "@/components/Langue";
 
 export type Dette = {
   id: number;
@@ -26,6 +27,7 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
   const [statut, setStatut] = useState<Statut>("en_cours");
   const [recherche, setRecherche] = useState("");
   const [formOuvert, setFormOuvert] = useState(false);
+  const t = useT();
 
   // Coche instantanée, confirmée ensuite par le serveur
   const [liste, cocher] = useOptimistic(dettes, (etat, m: { id: number; rembourse: boolean }) =>
@@ -56,19 +58,19 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Dettes</h1>
+        <h1 className="text-2xl font-bold">{t("dettes.titre")}</h1>
         <button className="btn" onClick={() => setFormOuvert((o) => !o)}>
-          {formOuvert ? "Fermer" : "+ Nouvelle dette"}
+          {formOuvert ? t("commun.fermer") : t("dettes.nouvelle")}
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="carte">
-          <p className="text-xs text-gray-500">Les clients me doivent</p>
+          <p className="text-xs text-gray-500">{t("dettes.clientsDoivent")}</p>
           <p className="mt-1 text-lg font-bold text-marque-700 sm:text-xl">{fcfa(totalClients)}</p>
         </div>
         <div className="carte">
-          <p className="text-xs text-gray-500">Je dois aux fournisseurs</p>
+          <p className="text-xs text-gray-500">{t("dettes.jeDoisFourn")}</p>
           <p className="mt-1 text-lg font-bold text-red-600 sm:text-xl">{fcfa(totalFourn)}</p>
         </div>
       </div>
@@ -76,18 +78,18 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
       {formOuvert && <FormDette typeParDefaut={onglet} />}
 
       <div className="flex flex-wrap gap-2">
-        <Pastille actif={onglet === "client"} onClick={() => setOnglet("client")}>Clients</Pastille>
-        <Pastille actif={onglet === "fournisseur"} onClick={() => setOnglet("fournisseur")}>Fournisseurs</Pastille>
+        <Pastille actif={onglet === "client"} onClick={() => setOnglet("client")}>{t("dettes.clients")}</Pastille>
+        <Pastille actif={onglet === "fournisseur"} onClick={() => setOnglet("fournisseur")}>{t("dettes.fournisseurs")}</Pastille>
         <span className="mx-1 w-px bg-gray-200" />
-        <Pastille actif={statut === "en_cours"} onClick={() => setStatut("en_cours")}>À rembourser</Pastille>
-        <Pastille actif={statut === "rembourse"} onClick={() => setStatut("rembourse")}>Remboursées</Pastille>
+        <Pastille actif={statut === "en_cours"} onClick={() => setStatut("en_cours")}>{t("dettes.aRembourser")}</Pastille>
+        <Pastille actif={statut === "rembourse"} onClick={() => setStatut("rembourse")}>{t("dettes.remboursees")}</Pastille>
       </div>
 
-      <input className="champ" placeholder="Rechercher un nom, un téléphone…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      <input className="champ" placeholder={t("dettes.rechercher")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
 
       {visibles.length === 0 ? (
         <p className="carte text-center text-sm text-gray-500">
-          {statut === "en_cours" ? "Aucune dette en cours ici. 👍" : "Aucune dette remboursée pour l’instant."}
+          {statut === "en_cours" ? t("dettes.aucuneEnCours") : t("dettes.aucuneRemboursee")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -101,7 +103,7 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
                     checked={d.rembourse}
                     onChange={() => basculer(d)}
                     className="h-6 w-6 cursor-pointer accent-marque-600"
-                    aria-label={`Marquer la dette de ${d.personne} comme remboursée`}
+                    aria-label={t("dettes.marquer", { nom: d.personne })}
                   />
                 </label>
                 <div className="min-w-0 flex-1">
@@ -111,19 +113,19 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
                   </div>
                   {d.description && <p className="text-sm text-gray-600">{d.description}</p>}
                   <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-gray-400">
-                    <span>Le {dateCourte(d.date_dette)}</span>
+                    <span>{t("dettes.le", { date: dateCourte(d.date_dette) })}</span>
                     {d.telephone && <a href={`tel:${d.telephone}`} className="text-marque-600">📞 {d.telephone}</a>}
                     {d.echeance && !d.rembourse && (
                       <span className={enRetard ? "font-semibold text-red-600" : ""}>
-                        {enRetard ? "⚠️ En retard depuis le " : "À payer avant le "}{dateCourte(d.echeance)}
+                        {t(enRetard ? "dettes.retardDepuis" : "dettes.payerAvant", { date: dateCourte(d.echeance) })}
                       </span>
                     )}
-                    {d.rembourse && d.date_remboursement && <span className="text-marque-700">✅ Remboursée le {dateCourte(d.date_remboursement)}</span>}
+                    {d.rembourse && d.date_remboursement && <span className="text-marque-700">{t("dettes.rembourseeLe", { date: dateCourte(d.date_remboursement) })}</span>}
                   </p>
                 </div>
-                <form action={supprimerDette} onSubmit={(e) => { if (!confirm(`Supprimer la dette de ${d.personne} ?`)) e.preventDefault(); }}>
+                <form action={supprimerDette} onSubmit={(e) => { if (!confirm(t("dettes.confirmerSuppression", { nom: d.personne }))) e.preventDefault(); }}>
                   <input type="hidden" name="id" value={d.id} />
-                  <button className="text-xs text-gray-400 hover:text-red-600" aria-label="Supprimer">✕</button>
+                  <button className="text-xs text-gray-400 hover:text-red-600" aria-label={t("commun.supprimer")}>✕</button>
                 </form>
               </li>
             );
@@ -148,42 +150,43 @@ function FormDette({ typeParDefaut }: { typeParDefaut: Onglet }) {
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (etat?.ok) ref.current?.reset(); }, [etat]);
   const aujourdhui = new Date().toISOString().slice(0, 10);
+  const t = useT();
 
   return (
     <Formulaire ref={ref} action={action} className="carte grid gap-3 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <label className="etiquette">Type de dette</label>
+        <label className="etiquette">{t("dettes.type")}</label>
         <select name="type" defaultValue={typeParDefaut} className="champ">
-          <option value="client">Un client me doit de l’argent</option>
-          <option value="fournisseur">Je dois de l’argent à un fournisseur</option>
+          <option value="client">{t("dettes.typeClient")}</option>
+          <option value="fournisseur">{t("dettes.typeFournisseur")}</option>
         </select>
       </div>
       <div>
-        <label className="etiquette">Nom</label>
-        <input name="personne" required className="champ" placeholder="Moussa Ba" />
+        <label className="etiquette">{t("commun.nom")}</label>
+        <input name="personne" required className="champ" placeholder={t("dettes.exempleNom")} />
       </div>
       <div>
-        <label className="etiquette">Téléphone (facultatif)</label>
+        <label className="etiquette">{t("commun.telephoneFacultatif")}</label>
         <input name="telephone" type="tel" className="champ" />
       </div>
       <div>
-        <label className="etiquette">Montant (FCFA)</label>
+        <label className="etiquette">{t("commun.montantFcfa")}</label>
         <input name="montant" type="number" min={1} required className="champ" />
       </div>
       <div>
-        <label className="etiquette">Date</label>
+        <label className="etiquette">{t("commun.date")}</label>
         <input name="date" type="date" required defaultValue={aujourdhui} className="champ" />
       </div>
       <div>
-        <label className="etiquette">À rembourser avant le (facultatif)</label>
+        <label className="etiquette">{t("dettes.echeance")}</label>
         <input name="echeance" type="date" className="champ" />
       </div>
       <div>
-        <label className="etiquette">Note (facultatif)</label>
-        <input name="description" className="champ" placeholder="2 sacs de riz" />
+        <label className="etiquette">{t("dettes.note")}</label>
+        <input name="description" className="champ" placeholder={t("dettes.exempleNote")} />
       </div>
       <div className="sm:col-span-2"><Message etat={etat} /></div>
-      <div className="sm:col-span-2"><BoutonEnvoi>Enregistrer la dette</BoutonEnvoi></div>
+      <div className="sm:col-span-2"><BoutonEnvoi>{t("dettes.enregistrer")}</BoutonEnvoi></div>
     </Formulaire>
   );
 }

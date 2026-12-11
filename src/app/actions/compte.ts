@@ -8,7 +8,7 @@ import { genererCodeSecours, normaliserCodeSecours } from "@/lib/codeSecours";
 import { creerSession, exigerSession } from "@/lib/session";
 
 export type EtatCode = { code?: string; erreur?: string } | undefined;
-export type EtatForm = { erreur?: string; ok?: string } | undefined;
+import type { EtatForm } from "./auth";
 
 const MAX_ESSAIS_PAR_HEURE = 5;
 // Hash factice : on fait le même calcul que l'utilisateur existe ou non,
@@ -28,12 +28,12 @@ export async function creerCodeSecours(): Promise<EtatCode> {
 
 const schemaReinit = z
   .object({
-    telephone: z.string().trim().min(8, "Numéro de téléphone invalide"),
-    code: z.string().trim().min(8, "Code de secours invalide"),
-    motDePasse: z.string().min(6, "Le mot de passe doit faire au moins 6 caractères"),
+    telephone: z.string().trim().min(8, "err.telephone"),
+    code: z.string().trim().min(8, "err.codeInvalide"),
+    motDePasse: z.string().min(6, "err.motDePasseCourt"),
     confirmation: z.string(),
   })
-  .refine((d) => d.motDePasse === d.confirmation, { message: "Les deux mots de passe ne sont pas identiques" });
+  .refine((d) => d.motDePasse === d.confirmation, { message: "err.motsDePasseDifferents" });
 
 /** Mot de passe oublié : téléphone + code de secours → nouveau mot de passe. */
 export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promise<EtatForm> {
@@ -46,7 +46,7 @@ export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promis
     SELECT COUNT(*)::int AS n FROM tentatives_reinit
     WHERE telephone = ${telephone} AND created_at > now() - interval '1 hour'`;
   if (n >= MAX_ESSAIS_PAR_HEURE) {
-    return { erreur: "Trop d'essais. Patientez une heure avant de réessayer." };
+    return { erreur: "err.tropEssais" };
   }
 
   const [u] = await sql`
@@ -57,7 +57,7 @@ export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promis
 
   if (!u || !u.code_secours || !valide) {
     await sql`INSERT INTO tentatives_reinit (telephone) VALUES (${telephone})`;
-    return { erreur: "Téléphone ou code de secours incorrect." };
+    return { erreur: "err.codeIncorrect" };
   }
 
   const hash = await bcrypt.hash(r.data.motDePasse, 10);
@@ -71,11 +71,11 @@ export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promis
 
 const schemaChangement = z
   .object({
-    actuel: z.string().min(1, "Indiquez votre mot de passe actuel"),
-    motDePasse: z.string().min(6, "Le nouveau mot de passe doit faire au moins 6 caractères"),
+    actuel: z.string().min(1, "err.actuelManquant"),
+    motDePasse: z.string().min(6, "err.motDePasseCourt"),
     confirmation: z.string(),
   })
-  .refine((d) => d.motDePasse === d.confirmation, { message: "Les deux mots de passe ne sont pas identiques" });
+  .refine((d) => d.motDePasse === d.confirmation, { message: "err.motsDePasseDifferents" });
 
 /** Changer son mot de passe quand on est connecté. */
 export async function changerMotDePasse(_: EtatForm, fd: FormData): Promise<EtatForm> {
@@ -85,9 +85,9 @@ export async function changerMotDePasse(_: EtatForm, fd: FormData): Promise<Etat
 
   const [u] = await sql`SELECT mot_de_passe FROM utilisateurs WHERE id = ${s.utilisateurId}`;
   if (!u || !(await bcrypt.compare(r.data.actuel, u.mot_de_passe))) {
-    return { erreur: "Mot de passe actuel incorrect." };
+    return { erreur: "err.actuelIncorrect" };
   }
   const hash = await bcrypt.hash(r.data.motDePasse, 10);
   await sql`UPDATE utilisateurs SET mot_de_passe = ${hash} WHERE id = ${s.utilisateurId}`;
-  return { ok: "Mot de passe modifié." };
+  return { ok: "ok.motDePasseModifie" };
 }
