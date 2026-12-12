@@ -171,9 +171,9 @@ export const ff: Record<Cle, string> = {
   // Dettes
   "dettes.titre": "Ñamaale",
   "dettes.nouvelle": "+ Ñamaande kesu",
-  "dettes.clientsDoivent": "Sooɓe ñamlaa mi",
+  "dettes.clientsDoivent": "Soodooɓe ñamlaa mi",
   "dettes.jeDoisFourn": "Mi ñamlii jeeyooɓe (fournisseurs)",
-  "dettes.clients": "Sooɓe",
+  "dettes.clients": "Soodooɓe",
   "dettes.fournisseurs": "Jeeyooɓe (fournisseurs)",
   "dettes.aRembourser": "Yoɓaaka",
   "dettes.remboursees": "Yoɓaama",
