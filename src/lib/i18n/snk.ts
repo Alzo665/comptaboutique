@@ -132,9 +132,9 @@ export const snk: Partial<Dictionnaire> = {
   "ok.consigneRemboursee": "Xaalisi taxante ru ña: {montant}.",
   // Images des produits
   "image.titre": "Kiraaxun nataali",
-  "image.aide": "Foto ñaagu baa nataali sugandi: kesi noqu, a ga nataali kaama yen.",
+  "image.aide": "Nataali sugandini kiraaxun toxo ya ŋa. An na ra nataali tana sugandi, baa foto ñaagu.",
   "image.photo": "Foto ñaagu",
   "image.choisir": "Nataali sugandi",
-  "image.retirer": "Nataali bogu",
+  "image.retirer": "Foto bogu",
   "err.photo": "Foto ke ma waawa golliindi. A meeñe foto tana.",
 };

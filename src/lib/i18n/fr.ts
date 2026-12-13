@@ -365,10 +365,10 @@ export const fr = {
   "ok.consigneRemboursee": "Consigne rendue : {montant}.",
   // Images des produits
   "image.titre": "Image du produit",
-  "image.aide": "Prenez une photo ou choisissez une image : à la caisse, il suffira de toucher l’image.",
+  "image.aide": "L’image est choisie d’après le nom du produit. Vous pouvez en choisir une autre, ou prendre une photo.",
   "image.photo": "Prendre une photo",
   "image.choisir": "Choisir une image",
-  "image.retirer": "Retirer l’image",
+  "image.retirer": "Retirer la photo",
   "err.photo": "Photo impossible à utiliser. Réessayez avec une autre photo.",
 } as const;
 

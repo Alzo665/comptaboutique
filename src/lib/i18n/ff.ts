@@ -370,9 +370,9 @@ export const ff: Record<Cle, string> = {
   "ok.consigneRemboursee": "Ngalu taƴotee artiraama: {montant}.",
   // Images des produits
   "image.titre": "Natal jeyre nde",
-  "image.aide": "Ɓattu foto walla suɓo natal: e kees, hiɓe meemoo natal ngal tan.",
+  "image.aide": "Natal ngal suɓaama e innde jeyre nde. A waawi suɓaade goo, walla ɓattude foto.",
   "image.photo": "Ɓattu foto",
   "image.choisir": "Suɓo natal",
-  "image.retirer": "Itt natal ngal",
+  "image.retirer": "Itt foto o",
   "err.photo": "Foto o waawaa huutoreede. Eto foto goo.",
 };

@@ -354,9 +354,9 @@ export const ar: Record<Cle, string> = {
   "ok.consigneRemboursee": "تم رد الرهن: {montant}.",
   // Images des produits
   "image.titre": "صورة المنتج",
-  "image.aide": "التقط صورة أو اختر صورة جاهزة: عند الصندوق يكفي لمس الصورة.",
+  "image.aide": "تُختار الصورة حسب اسم المنتج. يمكنك اختيار صورة أخرى أو التقاط صورة.",
   "image.photo": "التقاط صورة",
   "image.choisir": "اختيار صورة",
-  "image.retirer": "إزالة الصورة",
+  "image.retirer": "إزالة الصورة الملتقطة",
   "err.photo": "لا يمكن استخدام هذه الصورة. جرّب صورة أخرى.",
 };

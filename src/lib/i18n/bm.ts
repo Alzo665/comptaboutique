@@ -356,9 +356,9 @@ export const bm: Record<Cle, string> = {
   "ok.consigneRemboursee": "Mara wari seginna: {montant}.",
   // Images des produits
   "image.titre": "Fɛn ja",
-  "image.aide": "Ja ta walima ja dɔ sugandi: wari bɔsiyɔrɔ la, i bɛ ja maga dɔrɔn.",
+  "image.aide": "Ja sugandira fɛn tɔgɔ de la. I bɛ se ka ja wɛrɛ sugandi, walima ka ja ta.",
   "image.photo": "Ja ta",
   "image.choisir": "Ja dɔ sugandi",
-  "image.retirer": "Ja bɔ yen",
+  "image.retirer": "Ja tali bɔ yen",
   "err.photo": "Nin ja tɛ se ka baara. A lajɛ ni ja wɛrɛ ye.",
 };

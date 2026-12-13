@@ -356,9 +356,9 @@ export const wo: Record<Cle, string> = {
   "ok.consigneRemboursee": "Delloo nañu xaalisu dénk bi: {montant}.",
   // Images des produits
   "image.titre": "Nataalu njaay mi",
-  "image.aide": "Fotoograafil walla tànn benn nataal: ci kees bi, danga laal nataal bi rekk.",
+  "image.aide": "Nataal bi, ci turu njaay mi lañu ko tànne. Mën nga tànn beneen, walla fotoograafi.",
   "image.photo": "Fotoograafil",
   "image.choisir": "Tànn benn nataal",
-  "image.retirer": "Far nataal bi",
+  "image.retirer": "Far foto bi",
   "err.photo": "Mënuñu jëfandikoo foto bii. Jéemaatal ak beneen foto.",
 };

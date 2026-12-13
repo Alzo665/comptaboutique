@@ -354,9 +354,9 @@ export const pt: Record<Cle, string> = {
   "ok.consigneRemboursee": "Tara devolvida: {montant}.",
   // Images des produits
   "image.titre": "Imagem do produto",
-  "image.aide": "Tire uma foto ou escolha uma imagem: na caixa, basta tocar na imagem.",
+  "image.aide": "A imagem é escolhida pelo nome do produto. Pode escolher outra ou tirar uma foto.",
   "image.photo": "Tirar uma foto",
   "image.choisir": "Escolher uma imagem",
-  "image.retirer": "Retirar a imagem",
+  "image.retirer": "Retirar a foto",
   "err.photo": "Não é possível usar esta foto. Tente outra.",
 };

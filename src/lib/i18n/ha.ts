@@ -356,9 +356,9 @@ export const ha: Record<Cle, string> = {
   "ok.consigneRemboursee": "An mayar da kuɗin ajiya: {montant}.",
   // Images des produits
   "image.titre": "Hoton kaya",
-  "image.aide": "Ɗauki hoto ko zaɓi hoto: a wurin biya, sai ka taɓa hoton kawai.",
+  "image.aide": "An zaɓi hoton bisa sunan kayan. Kana iya zaɓar wani, ko ka ɗauki hoto.",
   "image.photo": "Ɗauki hoto",
   "image.choisir": "Zaɓi hoto",
-  "image.retirer": "Cire hoton",
+  "image.retirer": "Cire hoton da aka ɗauka",
   "err.photo": "Ba za a iya amfani da wannan hoton ba. Gwada wani hoto.",
 };

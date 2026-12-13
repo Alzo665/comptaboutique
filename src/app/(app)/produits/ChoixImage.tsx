@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
-import { ICONES } from "@/lib/icones";
+import { ICONES, suggererIcone } from "@/lib/icones";
 
 const COTE = 192; // pixels : assez net sur téléphone, ≈ 10 Ko
 
@@ -31,11 +31,14 @@ export function ChoixImage({ produit, nom }: {
   produit: { id: number; icone: string | null; photo_v: number } | null; nom: string;
 }) {
   const t = useT();
-  const [icone, setIcone] = useState(produit?.icone ?? "");
+  // Image choisie à la main ; sinon celle devinée d'après le nom (« Riz » → 🍚)
+  // (seule l'image choisie est enregistrée : l'image devinée suit le nom s'il change)
+  const [choisie, setChoisie] = useState(produit?.icone ?? "");
+  const icone = choisie || suggererIcone(nom) || "";
   const [photo, setPhoto] = useState<string | null>(null); // nouvelle photo (data URL)
   const [retirer, setRetirer] = useState(false);
   const [erreur, setErreur] = useState(false);
-  const [ouvert, setOuvert] = useState(!produit?.icone && !produit?.photo_v);
+  const [ouvert, setOuvert] = useState(false);
   const fichier = useRef<HTMLInputElement>(null);
   const photoActuelle = Boolean(produit?.photo_v) && !retirer && !photo;
   const action = photo ? "nouvelle" : retirer ? "retirer" : "garder";
@@ -48,7 +51,7 @@ export function ChoixImage({ produit, nom }: {
 
   return (
     <div className="space-y-2 rounded-lg border border-gray-200 p-3 sm:col-span-2">
-      <input type="hidden" name="icone" value={icone} />
+      <input type="hidden" name="icone" value={choisie} />
       <input type="hidden" name="photoAction" value={action} />
       {photo && <input type="hidden" name="photo" value={photo} />}
       <div className="flex items-center gap-3">
@@ -64,21 +67,21 @@ export function ChoixImage({ produit, nom }: {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-sec px-3 py-2 text-sm" onClick={() => fichier.current?.click()}>📷 {t("image.photo")}</button>
         <button type="button" className="btn-sec px-3 py-2 text-sm" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert}>🖼️ {t("image.choisir")}</button>
-        {(photo || photoActuelle || icone) && (
+        <button type="button" className="btn-sec px-3 py-2 text-sm" onClick={() => fichier.current?.click()}>📷 {t("image.photo")}</button>
+        {(photo || photoActuelle) && (
           <button type="button" className="px-2 py-2 text-sm text-red-600 hover:underline"
-            onClick={() => { setPhoto(null); setIcone(""); if (produit?.photo_v) setRetirer(true); }}>{t("image.retirer")}</button>
+            onClick={() => { setPhoto(null); if (produit?.photo_v) setRetirer(true); }}>{t("image.retirer")}</button>
         )}
       </div>
       <input ref={fichier} type="file" accept="image/*" capture="environment" className="hidden" data-photo-produit
         onChange={(e) => { choisirFichier(e.target.files?.[0]); e.target.value = ""; }} />
       {erreur && <p className="text-sm text-red-600">{t("err.photo")}</p>}
-      {ouvert && (
+      {(ouvert || (!icone && !photo && !photoActuelle && nom.trim().length >= 3)) && (
         <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto rounded-lg bg-gray-50 p-1 sm:grid-cols-10" role="listbox" aria-label={t("image.choisir")}>
           {ICONES.map((i) => (
             <button key={i.e} type="button" title={i.n} aria-label={i.n} aria-selected={icone === i.e}
-              onClick={() => { setIcone(i.e); setPhoto(null); if (produit?.photo_v) setRetirer(true); setOuvert(false); }}
+              onClick={() => { setChoisie(i.e); setPhoto(null); if (produit?.photo_v) setRetirer(true); setOuvert(false); }}
               className={`flex aspect-square items-center justify-center rounded-lg text-3xl leading-none hover:bg-white ${icone === i.e ? "bg-white ring-2 ring-marque-500" : ""}`}>
               {i.e}
             </button>

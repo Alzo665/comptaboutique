@@ -354,9 +354,9 @@ export const en: Record<Cle, string> = {
   "ok.consigneRemboursee": "Deposit refunded: {montant}.",
   // Images des produits
   "image.titre": "Product picture",
-  "image.aide": "Take a photo or choose a picture: at the till, just tap the picture.",
+  "image.aide": "The picture is chosen from the product name. You can choose another one, or take a photo.",
   "image.photo": "Take a photo",
   "image.choisir": "Choose a picture",
-  "image.retirer": "Remove picture",
+  "image.retirer": "Remove photo",
   "err.photo": "This photo cannot be used. Try another photo.",
 };

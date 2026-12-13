@@ -356,9 +356,9 @@ export const ln: Record<Cle, string> = {
   "ok.consigneRemboursee": "Consigne ezongisami: {montant}.",
   // Images des produits
   "image.titre": "Elilingi ya eloko",
-  "image.aide": "Zwá foto to pona elilingi: na caisse, okosimba kaka elilingi.",
+  "image.aide": "Elilingi eponami na kolanda nkombo ya eloko. Okoki kopona mosusu, to kozwa foto.",
   "image.photo": "Zwá foto",
   "image.choisir": "Pona elilingi",
-  "image.retirer": "Longola elilingi",
+  "image.retirer": "Longola foto",
   "err.photo": "Foto oyo ekoki kosalelama te. Meka foto mosusu.",
 };
