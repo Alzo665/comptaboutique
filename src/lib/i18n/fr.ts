@@ -257,6 +257,28 @@ export const fr = {
   "abo.bandeauBientot": "⏳ Votre abonnement se termine dans {n} jour(s).",
   "abo.payer": "Payer maintenant",
   "err.abonnementExpire": "Votre abonnement est terminé. Payez l’abonnement pour continuer à enregistrer.",
+  // Vente au détail (gros / détail)
+  "stock.vendDetail": "Vendu aussi au détail",
+  "stock.vendDetailAide": "Ex. : sac de sucre vendu aussi au kg, carton de lait vendu aussi au pot.",
+  "stock.uniteGros": "Unité de gros",
+  "stock.uniteDetail": "Unité de détail",
+  "stock.exempleGros": "sac",
+  "stock.exempleDetail": "kg",
+  "stock.contenance": "Combien de {detail} dans 1 {gros} ?",
+  "stock.prixAchatGros": "Prix d’achat d’1 {gros} (FCFA)",
+  "stock.prixVenteGros": "Prix de vente d’1 {gros} (FCFA)",
+  "stock.prixVenteDetail": "Prix de vente d’1 {detail} (FCFA)",
+  "stock.stockGros": "Stock : nombre de {gros} pleins",
+  "stock.stockDetail": "+ {detail} restant dans un {gros} ouvert",
+  "stock.seuilGros": "Alerte quand il reste ({gros})",
+  "stock.verifierConversion": "Vérifiez le stock et les prix : ce que vous aviez est maintenant compté en {gros}.",
+  "stock.aideDetail": "Le stock est compté en {detail}. Quand vous vendez au détail, le {gros} est entamé automatiquement.",
+  "stock.uniteSimple": "Unité de vente (facultatif)",
+  "stock.exempleUniteSimple": "kg, litre, pièce…",
+  "stock.contenanceCourte": "1 {gros} = {n} {detail}",
+  "stock.uniteReappro": "Unité",
+  "err.unitesDetail": "Indiquez l’unité de gros et l’unité de détail.",
+  "err.contenance": "Indiquez combien d’unités de détail il y a dans 1 unité de gros (au moins 2).",
 } as const;
 
 export type Cle = keyof typeof fr;

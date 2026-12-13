@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { fcfa, dateHeure } from "@/lib/format";
 import { obtenirT } from "@/lib/i18n/serveur";
-import { Caisse } from "./Caisse";
+import { Caisse, type ProduitCaisse } from "./Caisse";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +10,8 @@ export default async function PageVentes() {
   const s = await exigerSession();
   const t = await obtenirT();
   const [produits, ventes] = await Promise.all([
-    sql<{ id: number; nom: string; prix_vente: number; stock: number }[]>`
-      SELECT id, nom, prix_vente, stock FROM produits
+    sql<ProduitCaisse[]>`
+      SELECT id, nom, prix_vente, stock, unite, unite_gros, contenance, prix_vente_gros FROM produits
       WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`,
     sql`SELECT v.id, v.total, v.mode_paiement, v.client, v.created_at,
                string_agg(lv.nom_produit || ' × ' || lv.quantite, ', ') AS articles

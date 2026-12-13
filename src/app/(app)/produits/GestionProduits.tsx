@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { enregistrerProduit, reapprovisionner, archiverProduit } from "../../actions/produits";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { fcfa } from "@/lib/format";
 import { useT } from "@/components/Langue";
+import { texteStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
-export type Produit = {
+export type Produit = Conditionnement & {
   id: number; nom: string; categorie: string | null;
   prix_achat: number; prix_vente: number; stock: number; seuil_alerte: number;
+  prix_achat_gros: number | null; prix_vente_gros: number | null;
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
@@ -65,19 +67,27 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (etat?.ok) ref.current?.reset(); }, [etat]);
   const alerte = p.stock <= p.seuil_alerte;
+  const detail = venteAuDetail(p);
   const t = useT();
+  const par = (u: string) => (u ? ` / ${u}` : "");
   return (
     <tr>
       <td className="pl-4">
         <p className="font-medium">{p.nom}</p>
         {p.categorie && <p className="text-xs text-gray-400">{p.categorie}</p>}
       </td>
-      <td className="whitespace-nowrap">{fcfa(p.prix_achat)}</td>
-      <td className="whitespace-nowrap">{fcfa(p.prix_vente)}</td>
+      <td className="whitespace-nowrap">
+        {detail ? <>{fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance)}{par(p.unite_gros)}</> : <>{fcfa(p.prix_achat)}{par(p.unite)}</>}
+      </td>
+      <td className="whitespace-nowrap">
+        {detail && <p>{fcfa(p.prix_vente_gros ?? p.prix_vente * p.contenance)}{par(p.unite_gros)}</p>}
+        <p>{fcfa(p.prix_vente)}{par(p.unite)}</p>
+      </td>
       <td>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.stock === 0 ? "bg-red-100 text-red-700" : alerte ? "bg-amber-100 text-amber-700" : "bg-marque-50 text-marque-700"}`}>
-          {p.stock}
+        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${p.stock === 0 ? "bg-red-100 text-red-700" : alerte ? "bg-amber-100 text-amber-700" : "bg-marque-50 text-marque-700"}`}>
+          {texteStock(p.stock, p)}
         </span>
+        {detail && <p className="mt-1 text-xs text-gray-400">{t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance, detail: p.unite })}</p>}
         {etat?.erreur && <p className="text-xs text-red-600">{t(etat.erreur, etat.vars)}</p>}
       </td>
       <td className="pr-4">
@@ -85,6 +95,12 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
           <Formulaire ref={ref} action={action} className="flex gap-1">
             <input type="hidden" name="id" value={p.id} />
             <input name="quantite" type="number" min={1} placeholder={t("stock.qte")} className="champ w-16 px-2 py-1 text-sm" required />
+            {detail && (
+              <select name="unite" className="champ w-auto px-1 py-1 text-sm" aria-label={t("stock.uniteReappro")}>
+                <option value="gros">{p.unite_gros}</option>
+                <option value="detail">{p.unite}</option>
+              </select>
+            )}
             <BoutonEnvoi className="btn-sec px-2 py-1 text-sm">{t("stock.plusStock")}</BoutonEnvoi>
           </Formulaire>
           <button className="btn-sec px-2 py-1 text-sm" onClick={modifier}>{t("stock.modifier")}</button>
@@ -102,6 +118,24 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
   const [etat, action] = useActionState(enregistrerProduit, undefined);
   useEffect(() => { if (etat?.ok) fermer(); }, [etat, fermer]);
   const t = useT();
+  const avaitDetail = produit ? venteAuDetail(produit) : false;
+  const [detail, setDetail] = useState(avaitDetail);
+  const [uniteGros, setUniteGros] = useState(produit?.unite_gros ?? "");
+  const [unite, setUnite] = useState(produit?.unite ?? "");
+  const gros = uniteGros.trim() || t("stock.exempleGros");
+  const det = unite.trim() || t("stock.exempleDetail");
+
+  // Valeurs de départ en mode détail. Un produit simple qui passe au détail : son ancien stock et ses prix
+  // deviennent ceux de l'unité de gros (le boutiquier comptait ses sacs).
+  const c = produit?.contenance ?? 0;
+  const initDetail = avaitDetail && produit
+    ? { stockGros: Math.floor(produit.stock / c), stockDetail: produit.stock % c, seuilGros: Math.round(produit.seuil_alerte / c),
+        prixAchatGros: produit.prix_achat_gros ?? produit.prix_achat * c, prixVenteGros: produit.prix_vente_gros ?? produit.prix_vente * c, prixVente: produit.prix_vente }
+    : { stockGros: produit?.stock ?? 0, stockDetail: 0, seuilGros: produit ? produit.seuil_alerte : 2,
+        prixAchatGros: produit?.prix_achat ?? "", prixVenteGros: produit?.prix_vente ?? "", prixVente: "" };
+  const initSimple = avaitDetail && produit
+    ? { stock: produit.stock, seuil: produit.seuil_alerte, prixAchat: produit.prix_achat, prixVente: produit.prix_vente }
+    : { stock: produit?.stock ?? 0, seuil: produit?.seuil_alerte ?? 5, prixAchat: produit?.prix_achat ?? "", prixVente: produit?.prix_vente ?? "" };
 
   return (
     <Formulaire action={action} className="carte grid gap-3 sm:grid-cols-2">
@@ -115,22 +149,81 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
         <label className="etiquette">{t("commun.categorie")}</label>
         <input name="categorie" defaultValue={produit?.categorie ?? ""} className="champ" placeholder={t("stock.exempleCategorie")} />
       </div>
-      <div>
-        <label className="etiquette">{t("stock.prixAchat")}</label>
-        <input name="prixAchat" type="number" min={0} required defaultValue={produit?.prix_achat ?? ""} className="champ" />
-      </div>
-      <div>
-        <label className="etiquette">{t("stock.prixVente")}</label>
-        <input name="prixVente" type="number" min={0} required defaultValue={produit?.prix_vente ?? ""} className="champ" />
-      </div>
-      <div>
-        <label className="etiquette">{t("stock.quantite")}</label>
-        <input name="stock" type="number" min={0} required defaultValue={produit?.stock ?? 0} className="champ" />
-      </div>
-      <div>
-        <label className="etiquette">{t("stock.seuil")}</label>
-        <input name="seuilAlerte" type="number" min={0} required defaultValue={produit?.seuil_alerte ?? 5} className="champ" />
-      </div>
+
+      <label className="flex items-start gap-3 rounded-lg border border-marque-200 bg-marque-50 p-3 sm:col-span-2">
+        <input type="checkbox" name="detail" checked={detail} onChange={(e) => setDetail(e.target.checked)} className="mt-1 h-5 w-5" />
+        <span>
+          <span className="block font-medium">{t("stock.vendDetail")}</span>
+          <span className="block text-sm text-gray-600">{t("stock.vendDetailAide")}</span>
+        </span>
+      </label>
+
+      {/* Clés distinctes : sans elles, React réutiliserait les champs d'un mode dans l'autre (valeurs mélangées). */}
+      {detail ? (
+        <Fragment key="detail">
+          <div>
+            <label className="etiquette">{t("stock.uniteGros")}</label>
+            <input name="uniteGros" required maxLength={20} value={uniteGros} onChange={(e) => setUniteGros(e.target.value)} className="champ" placeholder={t("stock.exempleGros")} />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.uniteDetail")}</label>
+            <input name="unite" required maxLength={20} value={unite} onChange={(e) => setUnite(e.target.value)} className="champ" placeholder={t("stock.exempleDetail")} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="etiquette">{t("stock.contenance", { gros, detail: det })}</label>
+            <input name="contenance" type="number" min={2} required defaultValue={produit?.contenance ?? ""} className="champ" placeholder="50" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.prixAchatGros", { gros })}</label>
+            <input name="prixAchatGros" type="number" min={0} required defaultValue={initDetail.prixAchatGros} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.prixVenteGros", { gros })}</label>
+            <input name="prixVenteGros" type="number" min={0} required defaultValue={initDetail.prixVenteGros} className="champ" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="etiquette">{t("stock.prixVenteDetail", { detail: det })}</label>
+            <input name="prixVente" type="number" min={0} required defaultValue={initDetail.prixVente} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.stockGros", { gros })}</label>
+            <input name="stockGros" type="number" min={0} required defaultValue={initDetail.stockGros} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.stockDetail", { gros, detail: det })}</label>
+            <input name="stockDetail" type="number" min={0} required defaultValue={initDetail.stockDetail} className="champ" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="etiquette">{t("stock.seuilGros", { gros })}</label>
+            <input name="seuilGros" type="number" min={0} required defaultValue={initDetail.seuilGros} className="champ" />
+          </div>
+          {produit && !avaitDetail && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">{t("stock.verifierConversion", { gros })}</p>}
+          <p className="text-sm text-gray-500 sm:col-span-2">{t("stock.aideDetail", { gros, detail: det })}</p>
+        </Fragment>
+      ) : (
+        <Fragment key="simple">
+          <div>
+            <label className="etiquette">{t("stock.prixAchat")}</label>
+            <input name="prixAchat" type="number" min={0} required defaultValue={initSimple.prixAchat} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.prixVente")}</label>
+            <input name="prixVente" type="number" min={0} required defaultValue={initSimple.prixVente} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.quantite")}</label>
+            <input name="stock" type="number" min={0} required defaultValue={initSimple.stock} className="champ" />
+          </div>
+          <div>
+            <label className="etiquette">{t("stock.uniteSimple")}</label>
+            <input name="unite" maxLength={20} defaultValue={produit?.unite ?? ""} className="champ" placeholder={t("stock.exempleUniteSimple")} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="etiquette">{t("stock.seuil")}</label>
+            <input name="seuilAlerte" type="number" min={0} required defaultValue={initSimple.seuil} className="champ" />
+          </div>
+        </Fragment>
+      )}
       <div className="sm:col-span-2"><Message etat={etat} /></div>
       <div className="flex gap-2 sm:col-span-2">
         <BoutonEnvoi>{t("commun.enregistrer")}</BoutonEnvoi>

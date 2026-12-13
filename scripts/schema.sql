@@ -108,3 +108,13 @@ CREATE TABLE IF NOT EXISTS paiements_abonnement (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS paiements_abonnement_boutique_idx ON paiements_abonnement(boutique_id, created_at);
+
+-- Vente au détail : un produit peut se vendre en gros (sac, carton) et au détail (kg, pot).
+-- Le stock est toujours compté dans l'unité de détail ; « contenance » = nombre d'unités de détail dans 1 unité de gros.
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS unite TEXT NOT NULL DEFAULT '';
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS unite_gros TEXT;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS contenance INTEGER;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_achat_gros INTEGER;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_vente_gros INTEGER;
+ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS unite TEXT;
+ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS quantite_stock INTEGER;

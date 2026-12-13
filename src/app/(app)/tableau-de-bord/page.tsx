@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
+import { texteStock, type Conditionnement } from "@/lib/unites";
 import { exigerSession } from "@/lib/session";
 import { fcfa, dateHeure } from "@/lib/format";
 import { obtenirT } from "@/lib/i18n/serveur";
@@ -20,7 +21,7 @@ export default async function TableauDeBord() {
         WHERE boutique_id = ${b} AND date_depense = CURRENT_DATE`,
     sql`SELECT COALESCE(SUM(montant),0)::int AS total FROM depenses
         WHERE boutique_id = ${b} AND date_depense >= date_trunc('month', now())::date`,
-    sql`SELECT id, nom, stock, seuil_alerte FROM produits
+    sql`SELECT id, nom, stock, seuil_alerte, unite, unite_gros, contenance FROM produits
         WHERE boutique_id = ${b} AND actif AND stock <= seuil_alerte ORDER BY stock ASC LIMIT 8`,
     sql`SELECT id, total, mode_paiement, client, created_at FROM ventes
         WHERE boutique_id = ${b} ORDER BY created_at DESC LIMIT 5`,
@@ -93,7 +94,7 @@ export default async function TableauDeBord() {
                 <li key={p.id} className="flex justify-between py-2 text-sm">
                   <span>{p.nom}</span>
                   <span className={p.stock === 0 ? "font-semibold text-red-600" : "text-amber-600"}>
-                    {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: p.stock })}
+                    {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: texteStock(p.stock, p as unknown as Conditionnement) })}
                   </span>
                 </li>
               ))}

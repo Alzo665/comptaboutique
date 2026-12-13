@@ -5,11 +5,21 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
+import { coutAchat, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+
+type ProduitVente = Conditionnement & {
+  id: number; nom: string; prix_vente: number; prix_achat: number; stock: number;
+  prix_achat_gros: number | null; prix_vente_gros: number | null;
+};
 
 const schemaVente = z.object({
   lignes: z
-    .array(z.object({ produitId: z.number().int().positive(), quantite: z.number().int().positive() }))
-    .min(1, "err.panierVide"),
+    .array(z.object({
+      produitId: z.number().int().positive(),
+      quantite: z.number().int().positive().max(100000),
+      unite: z.enum(["detail", "gros"]).default("detail"),
+    }))
+    .min(1, "err.panierVide").max(200),
   modePaiement: z.enum(["especes", "mobile_money", "carte", "credit"]),
   client: z.string().trim().max(100).optional(),
 });
@@ -37,18 +47,33 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
     const res = await sql.begin(async (tx) => {
       let total = 0;
       let benefice = 0;
-      const details: { id: number; nom: string; q: number; pv: number; pa: number }[] = [];
+      const details: { id: number; nom: string; q: number; pv: number; pa: number; unite: string | null; qs: number }[] = [];
 
-      for (const l of lignes) {
-        // Verrouille la ligne pour éviter deux ventes simultanées du même stock
+      // Verrouille chaque produit une seule fois (ordre fixe) pour éviter deux ventes simultanées du même stock
+      const ids = [...new Set(lignes.map((l) => l.produitId))].sort((a, b) => a - b);
+      const produits = new Map<number, Record<string, unknown>>();
+      for (const id of ids) {
         const [p] = await tx`
-          SELECT id, nom, prix_vente, prix_achat, stock FROM produits
-          WHERE id = ${l.produitId} AND boutique_id = ${s.boutiqueId} AND actif FOR UPDATE`;
+          SELECT id, nom, prix_vente, prix_achat, stock, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros
+          FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND actif FOR UPDATE`;
         if (!p) throw new ErreurVente("err.produitIntrouvable");
-        if (p.stock < l.quantite) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: p.stock });
-        total += p.prix_vente * l.quantite;
-        benefice += (p.prix_vente - p.prix_achat) * l.quantite;
-        details.push({ id: p.id, nom: p.nom, q: l.quantite, pv: p.prix_vente, pa: p.prix_achat });
+        produits.set(id, p);
+      }
+
+      const besoin = new Map<number, number>();
+      for (const l of lignes) {
+        const p = produits.get(l.produitId)! as unknown as ProduitVente;
+        const detail = venteAuDetail(p);
+        if (l.unite === "gros" && !detail) throw new ErreurVente("err.produitIntrouvable");
+        const qs = unitesDeStock(p, l.quantite, l.unite);
+        besoin.set(p.id, (besoin.get(p.id) ?? 0) + qs);
+        if (p.stock < besoin.get(p.id)!) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: texteStock(p.stock, p) });
+        const pv = l.unite === "gros" ? (p.prix_vente_gros ?? p.prix_vente * p.contenance!) : p.prix_vente;
+        const cout = coutAchat(p, l.quantite, l.unite);
+        const unite = detail ? (l.unite === "gros" ? p.unite_gros : p.unite) : (p.unite || null);
+        total += pv * l.quantite;
+        benefice += pv * l.quantite - cout;
+        details.push({ id: p.id, nom: detail ? `${p.nom} (${unite})` : p.nom, q: l.quantite, pv, pa: Math.round(cout / l.quantite), unite, qs });
       }
 
       const [v] = await tx`
@@ -57,9 +82,9 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
         RETURNING id`;
 
       for (const d of details) {
-        await tx`INSERT INTO lignes_vente (vente_id, produit_id, nom_produit, quantite, prix_unitaire, prix_achat)
-                 VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa})`;
-        await tx`UPDATE produits SET stock = stock - ${d.q} WHERE id = ${d.id}`;
+        await tx`INSERT INTO lignes_vente (vente_id, produit_id, nom_produit, quantite, prix_unitaire, prix_achat, unite, quantite_stock)
+                 VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa}, ${d.unite}, ${d.qs})`;
+        await tx`UPDATE produits SET stock = stock - ${d.qs} WHERE id = ${d.id}`;
       }
       if (modePaiement === "credit") {
         const articles = details.map((d) => `${d.nom} × ${d.q}`).join(", ");
