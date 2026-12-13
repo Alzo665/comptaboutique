@@ -303,4 +303,12 @@ export const es: Record<Cle, string> = {
   "caisse.montantTropPetit": "Importe demasiado pequeño para este producto.",
   "err.fractionInterdite": "«{nom}» no se vende en fracciones. Marque «También se vende en fracciones» en Existencias.",
   "err.virguleInterdite": "Las cantidades con decimales (0,5…) son solo para productos vendidos en fracciones.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Añadir una unidad intermedia",
+  "stock.niveauMoyenAide": "Ej.: caja → paquete → caramelo, o caja → cajita → pieza.",
+  "stock.uniteMoyen": "Unidad intermedia",
+  "stock.exempleMoyen": "paquete",
+  "stock.stockMoyen": "+ {moyen} llenos además",
+  "stock.stockDetailMoyen": "+ {detail} además (paquete abierto)",
+  "err.uniteMoyen": "Indique el nombre de la unidad intermedia (ej.: paquete).",
 };

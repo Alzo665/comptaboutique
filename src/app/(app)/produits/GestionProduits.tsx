@@ -5,12 +5,12 @@ import { enregistrerProduit, reapprovisionner, archiverProduit } from "../../act
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { fcfa } from "@/lib/format";
 import { useT } from "@/components/Langue";
-import { estFractionnableParDefaut, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { aNiveauMoyen, estFractionnableParDefaut, prixNiveau, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 export type Produit = Conditionnement & {
   id: number; nom: string; categorie: string | null;
   prix_achat: number; prix_vente: number; stock: number; seuil_alerte: number;
-  prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean;
+  prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean; prix_vente_moyen: number | null;
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
@@ -80,14 +80,19 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
         {detail ? <>{fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance)}{par(p.unite_gros)}</> : <>{fcfa(p.prix_achat)}{par(p.unite)}</>}
       </td>
       <td className="whitespace-nowrap">
-        {detail && <p>{fcfa(p.prix_vente_gros ?? p.prix_vente * p.contenance)}{par(p.unite_gros)}</p>}
+        {detail && <p>{fcfa(prixNiveau(p, "gros"))}{par(p.unite_gros)}</p>}
+        {aNiveauMoyen(p) && <p>{fcfa(prixNiveau(p, "moyen"))}{par(p.unite_moyen!)}</p>}
         <p>{fcfa(p.prix_vente)}{par(p.unite)}</p>
       </td>
       <td>
         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${p.stock === 0 ? "bg-red-100 text-red-700" : alerte ? "bg-amber-100 text-amber-700" : "bg-marque-50 text-marque-700"}`}>
           {texteStock(p.stock, p)}
         </span>
-        {detail && <p className="mt-1 text-xs text-gray-400">{t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance, detail: p.unite })}</p>}
+        {detail && <p className="mt-1 text-xs text-gray-400">
+          {aNiveauMoyen(p)
+            ? `${t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance / p.contenance_moyen!, detail: p.unite_moyen! })} · ${t("stock.contenanceCourte", { gros: p.unite_moyen!, n: p.contenance_moyen!, detail: p.unite })}`
+            : t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance, detail: p.unite })}
+        </p>}
         {etat?.erreur && <p className="text-xs text-red-600">{t(etat.erreur, etat.vars)}</p>}
       </td>
       <td className="pr-4">
@@ -98,6 +103,7 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
             {detail && (
               <select name="unite" className="champ w-auto px-1 py-1 text-sm" aria-label={t("stock.uniteReappro")}>
                 <option value="gros">{p.unite_gros}</option>
+                {aNiveauMoyen(p) && <option value="moyen">{p.unite_moyen}</option>}
                 <option value="detail">{p.unite}</option>
               </select>
             )}
@@ -127,6 +133,10 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
   const [fractionTouchee, setFractionTouchee] = useState(Boolean(produit));
   const changerUnite = (v: string) => { setUnite(v); if (!fractionTouchee) setFraction(estFractionnableParDefaut(v)); };
   const pas = fraction ? "any" : 1;
+  const avaitMoyen = produit ? aNiveauMoyen(produit) : false;
+  const [moyen, setMoyen] = useState(avaitMoyen);
+  const [uniteMoyen, setUniteMoyen] = useState(produit?.unite_moyen ?? "");
+  const moy = uniteMoyen.trim() || t("stock.exempleMoyen");
   const gros = uniteGros.trim() || t("stock.exempleGros");
   const det = unite.trim() || t("stock.exempleDetail");
 
@@ -138,6 +148,12 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
         prixAchatGros: produit.prix_achat_gros ?? produit.prix_achat * c, prixVenteGros: produit.prix_vente_gros ?? produit.prix_vente * c, prixVente: produit.prix_vente }
     : { stockGros: produit?.stock ?? 0, stockDetail: 0, seuilGros: produit ? produit.seuil_alerte : 2,
         prixAchatGros: produit?.prix_achat ?? "", prixVenteGros: produit?.prix_vente ?? "", prixVente: "" };
+  // Niveau intermédiaire : le stock se répartit en cartons pleins, paquets pleins et bonbons
+  const cm = produit?.contenance_moyen ?? 0;
+  const initMoyen = avaitMoyen && produit
+    ? { moyensParGros: c / cm, detailParMoyen: cm, prixVenteMoyen: produit.prix_vente_moyen ?? produit.prix_vente * cm,
+        stockMoyen: Math.floor((produit.stock % c) / cm), stockDetail: Math.round(((produit.stock % c) % cm) * 1000) / 1000 }
+    : { moyensParGros: "", detailParMoyen: "", prixVenteMoyen: "", stockMoyen: 0, stockDetail: initDetail.stockDetail };
   const initSimple = avaitDetail && produit
     ? { stock: produit.stock, seuil: produit.seuil_alerte, prixAchat: produit.prix_achat, prixVente: produit.prix_vente }
     : { stock: produit?.stock ?? 0, seuil: produit?.seuil_alerte ?? 5, prixAchat: produit?.prix_achat ?? "", prixVente: produit?.prix_vente ?? "" };
@@ -174,10 +190,34 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
             <label className="etiquette">{t("stock.uniteDetail")}</label>
             <input name="unite" required maxLength={20} list="unites-courantes" value={unite} onChange={(e) => changerUnite(e.target.value)} className="champ" placeholder={t("stock.exempleDetail")} />
           </div>
-          <div className="sm:col-span-2">
-            <label className="etiquette">{t("stock.contenance", { gros, detail: det })}</label>
-            <input name="contenance" type="number" min={2} required defaultValue={produit?.contenance ?? ""} className="champ" placeholder="50" />
-          </div>
+          <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
+            <input type="checkbox" name="moyen" checked={moyen} onChange={(e) => setMoyen(e.target.checked)} className="mt-1 h-5 w-5" />
+            <span>
+              <span className="block font-medium">{t("stock.niveauMoyen")}</span>
+              <span className="block text-sm text-gray-600">{t("stock.niveauMoyenAide")}</span>
+            </span>
+          </label>
+          {moyen ? (
+            <Fragment key="avec-moyen">
+              <div className="sm:col-span-2">
+                <label className="etiquette">{t("stock.uniteMoyen")}</label>
+                <input name="uniteMoyen" required maxLength={20} list="unites-courantes" value={uniteMoyen} onChange={(e) => setUniteMoyen(e.target.value)} className="champ" placeholder={t("stock.exempleMoyen")} />
+              </div>
+              <div>
+                <label className="etiquette">{t("stock.contenance", { gros, detail: moy })}</label>
+                <input name="moyensParGros" type="number" min={2} required defaultValue={initMoyen.moyensParGros} className="champ" placeholder="20" />
+              </div>
+              <div>
+                <label className="etiquette">{t("stock.contenance", { gros: moy, detail: det })}</label>
+                <input name="detailParMoyen" type="number" min={2} required defaultValue={initMoyen.detailParMoyen} className="champ" placeholder="50" />
+              </div>
+            </Fragment>
+          ) : (
+            <div className="sm:col-span-2" key="sans-moyen">
+              <label className="etiquette">{t("stock.contenance", { gros, detail: det })}</label>
+              <input name="contenance" type="number" min={2} required defaultValue={produit?.contenance ?? ""} className="champ" placeholder="50" />
+            </div>
+          )}
           <div>
             <label className="etiquette">{t("stock.prixAchatGros", { gros })}</label>
             <input name="prixAchatGros" type="number" min={0} required defaultValue={initDetail.prixAchatGros} className="champ" />
@@ -186,6 +226,12 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
             <label className="etiquette">{t("stock.prixVenteGros", { gros })}</label>
             <input name="prixVenteGros" type="number" min={0} required defaultValue={initDetail.prixVenteGros} className="champ" />
           </div>
+          {moyen && (
+            <div className="sm:col-span-2">
+              <label className="etiquette">{t("stock.prixVenteGros", { gros: moy })}</label>
+              <input name="prixVenteMoyen" type="number" min={0} required defaultValue={initMoyen.prixVenteMoyen} className="champ" />
+            </div>
+          )}
           <div className="sm:col-span-2">
             <label className="etiquette">{t("stock.prixVenteDetail", { detail: det })}</label>
             <input name="prixVente" type="number" min={0} required defaultValue={initDetail.prixVente} className="champ" />
@@ -194,9 +240,15 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
             <label className="etiquette">{t("stock.stockGros", { gros })}</label>
             <input name="stockGros" type="number" min={0} required defaultValue={initDetail.stockGros} className="champ" />
           </div>
+          {moyen && (
+            <div>
+              <label className="etiquette">{t("stock.stockMoyen", { moyen: moy })}</label>
+              <input name="stockMoyen" type="number" min={0} required defaultValue={initMoyen.stockMoyen} className="champ" />
+            </div>
+          )}
           <div>
-            <label className="etiquette">{t("stock.stockDetail", { gros, detail: det })}</label>
-            <input name="stockDetail" type="number" min={0} step={pas} required defaultValue={initDetail.stockDetail} className="champ" />
+            <label className="etiquette">{moyen ? t("stock.stockDetailMoyen", { detail: det }) : t("stock.stockDetail", { gros, detail: det })}</label>
+            <input name="stockDetail" type="number" min={0} step={pas} required defaultValue={moyen ? initMoyen.stockDetail : initDetail.stockDetail} className="champ" key={moyen ? "sd-m" : "sd"} />
           </div>
           <div className="sm:col-span-2">
             <label className="etiquette">{t("stock.seuilGros", { gros })}</label>

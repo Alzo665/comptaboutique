@@ -319,4 +319,12 @@ export const ff: Record<Cle, string> = {
   "caisse.montantTropPetit": "Kaalis oo ina famɗi no feewi ngam piropuwi ɗii.",
   "err.fractionInterdite": "« {nom} » yeeyetaake e pecce. Huccu « Ena yeeyee kadi e pecce » e Keddigal.",
   "err.virguleInterdite": "Keewal ngal wirgul (0,5…) ko ngam piropuwi yeeyeteeɗi e pecce tan.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Ɓeydu ƴeewndorde hakkunde",
+  "stock.niveauMoyenAide": "Misal: kartoŋ → paket → bombon, walla kartoŋ → boyet → gooto.",
+  "stock.uniteMoyen": "Ƴeewndorde hakkunde",
+  "stock.exempleMoyen": "paket",
+  "stock.stockMoyen": "+ {moyen} keewɗe ɓeydaaɗe",
+  "stock.stockDetailMoyen": "+ {detail} ɓeydaaɗe (paket udditaaɗo)",
+  "err.uniteMoyen": "Winndu innde ƴeewndorde hakkunde (misal: paket).",
 };

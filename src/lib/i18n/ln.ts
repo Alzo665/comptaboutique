@@ -305,4 +305,12 @@ export const ln: Record<Cle, string> = {
   "caisse.montantTropPetit": "Mbongo ezali moke mingi mpo na eloko oyo.",
   "err.fractionInterdite": "« {nom} » ekotekama na biteni te. Pona « Ekoteka mpe na biteni » na Stock.",
   "err.virguleInterdite": "Mitango ya virgule (0,5…) ezali kaka mpo na biloko oyo ekoteka na biteni.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Bakisa elembo ya katikati",
+  "stock.niveauMoyenAide": "Ndakisa: katon → paquet → bonbon, to katon → boîte → moko.",
+  "stock.uniteMoyen": "Elembo ya katikati",
+  "stock.exempleMoyen": "paquet",
+  "stock.stockMoyen": "+ {moyen} etondi na likolo",
+  "stock.stockDetailMoyen": "+ {detail} na likolo (paquet efungwami)",
+  "err.uniteMoyen": "Komá nkombo ya elembo ya katikati (ndakisa: paquet).",
 };

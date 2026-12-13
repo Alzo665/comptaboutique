@@ -303,4 +303,12 @@ export const en: Record<Cle, string> = {
   "caisse.montantTropPetit": "Amount too small for this product.",
   "err.fractionInterdite": "“{nom}” is not sold in fractions. Tick “Also sold in fractions” in Stock.",
   "err.virguleInterdite": "Decimal quantities (0.5…) are only for products sold in fractions.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Add a middle unit",
+  "stock.niveauMoyenAide": "E.g. carton → packet → sweet, or carton → box → piece.",
+  "stock.uniteMoyen": "Middle unit",
+  "stock.exempleMoyen": "packet",
+  "stock.stockMoyen": "+ full {moyen} in addition",
+  "stock.stockDetailMoyen": "+ {detail} in addition (open packet)",
+  "err.uniteMoyen": "Enter the name of the middle unit (e.g. packet).",
 };

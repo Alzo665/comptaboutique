@@ -314,6 +314,14 @@ export const fr = {
   "caisse.montantTropPetit": "Somme trop petite pour ce produit.",
   "err.fractionInterdite": "« {nom} » ne se vend pas en fractions. Cochez « Vendu aussi en fractions » dans le Stock.",
   "err.virguleInterdite": "Les quantités à virgule (0,5…) sont réservées aux produits vendus en fractions.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Ajouter une unité intermédiaire",
+  "stock.niveauMoyenAide": "Ex. : carton → paquet → bonbon, ou carton → boîte → pièce.",
+  "stock.uniteMoyen": "Unité intermédiaire",
+  "stock.exempleMoyen": "paquet",
+  "stock.stockMoyen": "+ {moyen} pleins en plus",
+  "stock.stockDetailMoyen": "+ {detail} en plus (paquet ouvert)",
+  "err.uniteMoyen": "Indiquez le nom de l’unité intermédiaire (ex. : paquet).",
 } as const;
 
 export type Cle = keyof typeof fr;

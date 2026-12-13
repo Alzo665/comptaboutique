@@ -6,7 +6,7 @@ import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
-import { r3, texteQte, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { aNiveauMoyen, facteur, nomNiveau, r3, texteQte, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 const entier = z.coerce.number().int("err.entier").min(0, "err.negatif").max(1_000_000_000, "err.quantite");
 
@@ -36,6 +36,15 @@ const schemaDetail = z.object({
   seuilGros: entier,
 });
 
+/** 3e niveau facultatif : carton → paquet → bonbon. On saisit « paquets par carton » et « bonbons par paquet ». */
+const schemaMoyen = z.object({
+  uniteMoyen: z.string().trim().min(1, "err.uniteMoyen").max(20),
+  moyensParGros: z.coerce.number().int("err.contenance").min(2, "err.contenance").max(100000, "err.contenance"),
+  detailParMoyen: z.coerce.number().int("err.contenance").min(2, "err.contenance").max(100000, "err.contenance"),
+  prixVenteMoyen: entier,
+  stockMoyen: entier,
+});
+
 export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerSession();
   if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
@@ -47,23 +56,33 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
   const fractionnable = fd.get("fractionnable") === "on";
 
   let v: { unite: string; uniteGros: string | null; contenance: number | null; prixAchat: number; prixVente: number;
-    prixAchatGros: number | null; prixVenteGros: number | null; stock: number; seuil: number };
+    prixAchatGros: number | null; prixVenteGros: number | null; stock: number; seuil: number;
+    uniteMoyen: string | null; contenanceMoyen: number | null; prixVenteMoyen: number | null };
   if (fd.get("detail") === "on") {
-    const r = schemaDetail.safeParse(brut);
+    // Avec un niveau intermédiaire, la contenance du gros = paquets par carton × bonbons par paquet
+    let moyen: z.infer<typeof schemaMoyen> | null = null;
+    if (fd.get("moyen") === "on") {
+      const m = schemaMoyen.safeParse(brut);
+      if (!m.success) return { erreur: m.error.issues[0].message };
+      moyen = m.data;
+    }
+    const r = schemaDetail.safeParse(moyen ? { ...brut, contenance: moyen.moyensParGros * moyen.detailParMoyen } : brut);
     if (!r.success) return { erreur: r.error.issues[0].message };
     const d = r.data;
     v = {
+      uniteMoyen: moyen?.uniteMoyen ?? null, contenanceMoyen: moyen?.detailParMoyen ?? null, prixVenteMoyen: moyen?.prixVenteMoyen ?? null,
       unite: d.unite, uniteGros: d.uniteGros, contenance: d.contenance,
       prixAchat: Math.round(d.prixAchatGros / d.contenance), prixVente: d.prixVente,
       prixAchatGros: d.prixAchatGros, prixVenteGros: d.prixVenteGros,
-      stock: d.stockGros * d.contenance + d.stockDetail, seuil: d.seuilGros * d.contenance,
+      stock: d.stockGros * d.contenance + (moyen ? moyen.stockMoyen * moyen.detailParMoyen : 0) + d.stockDetail, seuil: d.seuilGros * d.contenance,
     };
   } else {
     const r = schemaProduit.safeParse(brut);
     if (!r.success) return { erreur: r.error.issues[0].message };
     const d = r.data;
     v = { unite: d.unite ?? "", uniteGros: null, contenance: null, prixAchat: d.prixAchat, prixVente: d.prixVente,
-      prixAchatGros: null, prixVenteGros: null, stock: d.stock, seuil: d.seuilAlerte };
+      prixAchatGros: null, prixVenteGros: null, stock: d.stock, seuil: d.seuilAlerte,
+      uniteMoyen: null, contenanceMoyen: null, prixVenteMoyen: null };
   }
 
   if (v.stock > 2_000_000_000 || v.seuil > 2_000_000_000) return { erreur: "err.quantite" };
@@ -77,14 +96,16 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
         unite_gros = ${v.uniteGros}, contenance = ${v.contenance},
         prix_achat = ${v.prixAchat}, prix_vente = ${v.prixVente},
         prix_achat_gros = ${v.prixAchatGros}, prix_vente_gros = ${v.prixVenteGros},
-        stock = ${v.stock}, seuil_alerte = ${v.seuil}, fractionnable = ${fractionnable}
+        stock = ${v.stock}, seuil_alerte = ${v.seuil}, fractionnable = ${fractionnable},
+        unite_moyen = ${v.uniteMoyen}, contenance_moyen = ${v.contenanceMoyen}, prix_vente_moyen = ${v.prixVenteMoyen}
       WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   } else {
     await sql`
       INSERT INTO produits (boutique_id, nom, categorie, unite, unite_gros, contenance, prix_achat, prix_vente,
-        prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable)
+        prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable, unite_moyen, contenance_moyen, prix_vente_moyen)
       VALUES (${s.boutiqueId}, ${nom.data}, ${categorie}, ${v.unite}, ${v.uniteGros}, ${v.contenance}, ${v.prixAchat},
-        ${v.prixVente}, ${v.prixAchatGros}, ${v.prixVenteGros}, ${v.stock}, ${v.seuil}, ${fractionnable})`;
+        ${v.prixVente}, ${v.prixAchatGros}, ${v.prixVenteGros}, ${v.stock}, ${v.seuil}, ${fractionnable},
+        ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen})`;
   }
   revalidatePath("/produits");
   revalidatePath("/ventes");
@@ -97,16 +118,18 @@ export async function reapprovisionner(_: EtatForm, fd: FormData): Promise<EtatF
   const id = Number(fd.get("id"));
   const quantite = r3(Number(String(fd.get("quantite") ?? "").replace(",", ".")));
   if (!Number.isFinite(quantite) || quantite <= 0 || quantite > 1_000_000) return { erreur: "err.quantite" };
-  const [p] = await sql`SELECT unite, unite_gros, contenance, fractionnable FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
+  const [p] = await sql`SELECT unite, unite_gros, contenance, fractionnable, unite_moyen, contenance_moyen FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   if (!p) return { erreur: "err.produitIntrouvable" };
-  const enGros = fd.get("unite") !== "detail" && venteAuDetail(p as Conditionnement);
+  const c = p as unknown as Conditionnement & { fractionnable: boolean };
+  const demande = fd.get("unite");
+  const niveau: Niveau = demande === "detail" ? "detail" : demande === "moyen" && aNiveauMoyen(c) ? "moyen" : venteAuDetail(c) ? "gros" : "detail";
   // Virgule acceptée seulement pour l'unité de détail d'un produit vendu en fractions
-  if (!Number.isInteger(quantite) && (enGros || !p.fractionnable)) return { erreur: "err.virguleInterdite" };
-  const ajout = r3(enGros ? quantite * (p.contenance as number) : quantite);
+  if (!Number.isInteger(quantite) && (niveau !== "detail" || !c.fractionnable)) return { erreur: "err.virguleInterdite" };
+  const ajout = r3(quantite * facteur(c, niveau));
   await sql`UPDATE produits SET stock = stock + ${ajout} WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/produits");
   revalidatePath("/ventes");
-  const unite = enGros ? p.unite_gros : p.unite;
+  const unite = nomNiveau(c, niveau);
   return { ok: "ok.plusEnStock", vars: { n: unite ? `${texteQte(quantite)} ${unite}` : texteQte(quantite) } };
 }
 

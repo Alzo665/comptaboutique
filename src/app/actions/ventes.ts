@@ -5,11 +5,11 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
-import { coutAchat, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { aNiveauMoyen, coutAchat, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 type ProduitVente = Conditionnement & {
   id: number; nom: string; prix_vente: number; prix_achat: number; stock: number;
-  prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean;
+  prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean; prix_vente_moyen: number | null;
 };
 
 const schemaVente = z.object({
@@ -18,7 +18,7 @@ const schemaVente = z.object({
       produitId: z.number().int().positive(),
       // Quantité à virgule possible (0,5 kg) ; ou un montant (« pour 100 F ») dont la quantité découle
       quantite: z.number().positive().max(100000),
-      unite: z.enum(["detail", "gros"]).default("detail"),
+      unite: z.enum(["detail", "moyen", "gros"]).default("detail"),
       montant: z.number().int().positive().max(100_000_000).optional(),
     }))
     .min(1, "err.panierVide").max(200),
@@ -56,7 +56,8 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
       const produits = new Map<number, Record<string, unknown>>();
       for (const id of ids) {
         const [p] = await tx`
-          SELECT id, nom, prix_vente, prix_achat, stock, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable
+          SELECT id, nom, prix_vente, prix_achat, stock, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,
+                 unite_moyen, contenance_moyen, prix_vente_moyen
           FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND actif FOR UPDATE`;
         if (!p) throw new ErreurVente("err.produitIntrouvable");
         produits.set(id, p);
@@ -66,11 +67,11 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
       for (const l of lignes) {
         const p = produits.get(l.produitId)! as unknown as ProduitVente;
         const detail = venteAuDetail(p);
-        if (l.unite === "gros" && !detail) throw new ErreurVente("err.produitIntrouvable");
+        if ((l.unite === "gros" && !detail) || (l.unite === "moyen" && !aNiveauMoyen(p))) throw new ErreurVente("err.produitIntrouvable");
         const fraction = l.montant != null || !Number.isInteger(l.quantite);
         // Fractions et montants : seulement pour l'unité de détail d'un produit « fractionnable » (kg, litre…)
         if (fraction && (!p.fractionnable || l.unite !== "detail")) throw new ErreurVente("err.fractionInterdite", { nom: p.nom });
-        const pv = l.unite === "gros" ? (p.prix_vente_gros ?? p.prix_vente * p.contenance!) : p.prix_vente;
+        const pv = prixNiveau(p, l.unite);
         let quantite = r3(l.quantite);
         let montantLigne: number;
         if (l.montant != null) {
@@ -85,7 +86,7 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
         besoin.set(p.id, r3((besoin.get(p.id) ?? 0) + qs));
         if (r3(p.stock) < besoin.get(p.id)!) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: texteStock(p.stock, p) });
         const cout = coutAchat(p, quantite, l.unite);
-        const unite = detail ? (l.unite === "gros" ? p.unite_gros : p.unite) : (p.unite || null);
+        const unite = detail ? nomNiveau(p, l.unite) : (p.unite || null);
         total += montantLigne;
         benefice += montantLigne - cout;
         details.push({ id: p.id, nom: detail ? `${p.nom} (${unite})` : p.nom, q: quantite, pv, pa: Math.round(cout / quantite), unite, qs, montant: l.montant ?? null });

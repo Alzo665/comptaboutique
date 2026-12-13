@@ -305,4 +305,12 @@ export const bm: Record<Cle, string> = {
   "caisse.montantTropPetit": "Wari hakɛ ka dɔgɔ kojugu nin feerefen ye.",
   "err.fractionInterdite": "« {nom} » tɛ feere tilayɔrɔw la. « A bɛ feere fana tilayɔrɔw la » sugandi Stock kɔnɔ.",
   "err.virguleInterdite": "Hakɛ minnu bɛ ni wirigili ye (0,5…), olu ye feerefen minnu bɛ feere tilayɔrɔw la, olu dɔrɔn ta ye.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Hakɛ cɛmancɛ dɔ fara a kan",
+  "stock.niveauMoyenAide": "Misali: karitɔn → pake → bɔnbɔn, walima karitɔn → bwati → kelen.",
+  "stock.uniteMoyen": "Hakɛ cɛmancɛ",
+  "stock.exempleMoyen": "pake",
+  "stock.stockMoyen": "+ {moyen} falenw fara a kan",
+  "stock.stockDetailMoyen": "+ {detail} fara a kan (pake dayɛlɛlen)",
+  "err.uniteMoyen": "Hakɛ cɛmancɛ tɔgɔ sɛbɛn (misali: pake).",
 };

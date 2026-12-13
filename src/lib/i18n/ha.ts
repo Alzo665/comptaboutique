@@ -305,4 +305,12 @@ export const ha: Record<Cle, string> = {
   "caisse.montantTropPetit": "Kuɗin ya yi ƙanƙanta ga wannan kaya.",
   "err.fractionInterdite": "Ba a sayar da « {nom} » a guntu-guntu. Zaɓi « Ana kuma sayar da shi a guntu-guntu » a cikin Kaya.",
   "err.virguleInterdite": "Yawan da ke da wakafi (0,5…) don kayan da ake sayarwa a guntu-guntu ne kawai.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Ƙara ma'aunin tsakiya",
+  "stock.niveauMoyenAide": "Misali: kwali → fakiti → alewa, ko kwali → akwati → guda.",
+  "stock.uniteMoyen": "Ma'aunin tsakiya",
+  "stock.exempleMoyen": "fakiti",
+  "stock.stockMoyen": "+ cikakkun {moyen} ƙari",
+  "stock.stockDetailMoyen": "+ {detail} ƙari (fakitin da aka buɗe)",
+  "err.uniteMoyen": "Rubuta sunan ma'aunin tsakiya (misali: fakiti).",
 };

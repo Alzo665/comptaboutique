@@ -6,7 +6,32 @@ export type Conditionnement = {
   unite: string;              // unité de détail (kg, pot…) ; vide = « pièce »
   unite_gros: string | null;  // unité de gros (sac, carton…)
   contenance: number | null;  // nombre d'unités de détail dans 1 unité de gros
+  // 3e niveau facultatif (carton → paquet → bonbon) : unité intermédiaire et nombre d'unités de détail dedans
+  unite_moyen?: string | null;
+  contenance_moyen?: number | null;
 };
+
+export type Niveau = "gros" | "moyen" | "detail";
+
+/** Vrai si le produit a une unité intermédiaire valide (entre le gros et le détail). */
+export function aNiveauMoyen(p: Conditionnement): boolean {
+  return venteAuDetail(p) && Boolean(p.unite_moyen?.trim()) && (p.contenance_moyen ?? 0) >= 2
+    && p.contenance_moyen! < p.contenance! && p.contenance! % p.contenance_moyen! === 0;
+}
+
+/** Nombre d'unités de détail dans 1 unité du niveau donné. */
+export function facteur(p: Conditionnement, u: Niveau): number {
+  if (u === "gros" && venteAuDetail(p)) return p.contenance!;
+  if (u === "moyen" && aNiveauMoyen(p)) return p.contenance_moyen!;
+  return 1;
+}
+
+/** Nom de l'unité d'un niveau (« sac », « paquet », « kg »). */
+export function nomNiveau(p: Conditionnement, u: Niveau): string {
+  if (u === "gros" && venteAuDetail(p)) return p.unite_gros!;
+  if (u === "moyen" && aNiveauMoyen(p)) return p.unite_moyen!;
+  return p.unite;
+}
 
 /** Arrondi à 3 décimales (les quantités sont stockées en NUMERIC(14,3)). */
 export const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -31,8 +56,8 @@ export function venteAuDetail(p: Conditionnement): p is Conditionnement & { unit
 }
 
 /** Nombre d'unités de stock retirées pour une quantité vendue dans l'unité choisie. */
-export function unitesDeStock(p: Conditionnement, quantite: number, unite: "gros" | "detail"): number {
-  return r3(unite === "gros" && venteAuDetail(p) ? quantite * p.contenance : quantite);
+export function unitesDeStock(p: Conditionnement, quantite: number, unite: Niveau): number {
+  return r3(quantite * facteur(p, unite));
 }
 
 /** « 3 sac + 12 kg », « 12 kg » ou « 12 » (produit simple sans unité). */
@@ -40,18 +65,30 @@ export function texteStock(stock: number, p: Conditionnement): string {
   const detail = p.unite.trim();
   if (!venteAuDetail(p)) return detail ? `${texteQte(stock)} ${detail}` : texteQte(stock);
   const gros = Math.floor(r3(stock) / p.contenance);
-  const reste = r3(stock - gros * p.contenance);
+  let reste = r3(stock - gros * p.contenance);
   const morceaux: string[] = [];
   if (gros > 0) morceaux.push(`${gros} ${p.unite_gros}`);
-  if (reste > 0 || gros === 0) morceaux.push(`${texteQte(reste)} ${detail}`);
+  if (aNiveauMoyen(p)) {
+    const moyens = Math.floor(reste / p.contenance_moyen!);
+    reste = r3(reste - moyens * p.contenance_moyen!);
+    if (moyens > 0) morceaux.push(`${moyens} ${p.unite_moyen}`);
+  }
+  if (reste > 0 || morceaux.length === 0) morceaux.push(`${texteQte(reste)} ${detail}`);
   return morceaux.join(" + ");
+}
+
+/** Prix de vente d'1 unité du niveau donné. */
+export function prixNiveau(p: Conditionnement & { prix_vente: number; prix_vente_gros: number | null; prix_vente_moyen?: number | null }, u: Niveau): number {
+  if (u === "gros" && venteAuDetail(p)) return p.prix_vente_gros ?? p.prix_vente * p.contenance;
+  if (u === "moyen" && aNiveauMoyen(p)) return p.prix_vente_moyen ?? p.prix_vente * p.contenance_moyen!;
+  return p.prix_vente;
 }
 
 /** Coût d'achat (FCFA) d'une quantité vendue, sans arrondi intermédiaire. */
 export function coutAchat(
   p: Conditionnement & { prix_achat: number; prix_achat_gros: number | null },
   quantite: number,
-  unite: "gros" | "detail",
+  unite: Niveau,
 ): number {
   if (!venteAuDetail(p)) return p.prix_achat * quantite;
   const parDetail = p.prix_achat_gros != null ? p.prix_achat_gros / p.contenance : p.prix_achat;
@@ -65,12 +102,19 @@ export function coutAchat(
  */
 export function valeurStock(p: Conditionnement & {
   stock: number; prix_achat: number; prix_vente: number; prix_achat_gros: number | null; prix_vente_gros: number | null;
+  prix_vente_moyen?: number | null;
 }): { achat: number; vente: number } {
   const stock = Math.max(0, p.stock);
   if (!venteAuDetail(p)) return { achat: Math.round(stock * p.prix_achat), vente: Math.round(stock * p.prix_vente) };
   const achat = Math.round(stock * (p.prix_achat_gros != null ? p.prix_achat_gros / p.contenance : p.prix_achat));
   const pleins = Math.floor(r3(stock) / p.contenance);
-  const reste = r3(stock - pleins * p.contenance);
-  const vente = Math.round(pleins * (p.prix_vente_gros ?? p.prix_vente * p.contenance) + reste * p.prix_vente);
+  let reste = r3(stock - pleins * p.contenance);
+  let vente = pleins * (p.prix_vente_gros ?? p.prix_vente * p.contenance);
+  if (aNiveauMoyen(p)) {
+    const moyens = Math.floor(reste / p.contenance_moyen!);
+    reste = r3(reste - moyens * p.contenance_moyen!);
+    vente += moyens * (p.prix_vente_moyen ?? p.prix_vente * p.contenance_moyen!);
+  }
+  vente = Math.round(vente + reste * p.prix_vente);
   return { achat, vente };
 }

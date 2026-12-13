@@ -81,4 +81,12 @@ export const snk: Partial<Dictionnaire> = {
   "caisse.montantTropPetit": "Wuri hari xa lenme ken produwi ya.",
   "err.fractionInterdite": "« {nom} » ma sefe kanpe ya. « A ga sefe kanpe ya fana » sugandi Stock kanma.",
   "err.virguleInterdite": "Hari be ni wirgili (0,5…) wa produwi be ga sefe kanpe ya yan ya.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Ŋaana tanpi do a fo",
+  "stock.niveauMoyenAide": "Misali: kartoŋ → paake → bombon, baa kartoŋ → boyiti → baane.",
+  "stock.uniteMoyen": "Ŋaana tanpi",
+  "stock.exempleMoyen": "paake",
+  "stock.stockMoyen": "+ {moyen} renmun fo",
+  "stock.stockDetailMoyen": "+ {detail} fo (paake kurunte)",
+  "err.uniteMoyen": "Ŋaana tanpi toxo safa (misali: paake).",
 };

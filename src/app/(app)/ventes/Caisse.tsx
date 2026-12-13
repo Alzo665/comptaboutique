@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
 import { fcfa, MODES_PAIEMENT } from "@/lib/format";
 import { useT } from "@/components/Langue";
-import { r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { aNiveauMoyen, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 export type ProduitCaisse = Conditionnement & {
   id: number; nom: string; prix_vente: number; stock: number; prix_vente_gros: number | null; fractionnable: boolean;
+  prix_vente_moyen: number | null;
 };
 type P = ProduitCaisse;
-type U = "detail" | "gros";
+type U = Niveau;
 
 /**
  * Ligne du panier. Le même produit peut apparaître plusieurs fois : en sac, au kg, et « pour 100 F ».
@@ -38,7 +39,7 @@ export function Caisse({ produits }: { produits: P[] }) {
     return produits.filter((p) => !q || p.nom.toLowerCase().includes(q));
   }, [produits, recherche]);
 
-  const prixDe = (p: P, u: U) => (u === "gros" ? (p.prix_vente_gros ?? p.prix_vente * (p.contenance ?? 1)) : p.prix_vente);
+  const prixDe = (p: P, u: U) => prixNiveau(p, u);
   /** Quantité servie (montant converti en kg). */
   const quantiteDe = (l: Ligne) => (l.montant != null ? r3(l.montant / Math.max(1, prixDe(parId.get(l.id)!, "detail"))) : l.quantite);
   const montantDe = (l: Ligne) => (l.montant ?? Math.round(prixDe(parId.get(l.id)!, l.u) * l.quantite));
@@ -50,7 +51,7 @@ export function Caisse({ produits }: { produits: P[] }) {
     r3(liste.filter((l) => l.id === p.id && l.cle !== sauf).reduce((s, l) => s + unitesDeStock(p, quantiteDe(l), l.u), 0));
   const tient = (p: P, u: U, q: number, liste: Ligne[] = panier, sauf?: string) => pris(p, liste, sauf) + unitesDeStock(p, q, u) <= r3(p.stock) + 1e-9;
 
-  const nomUnite = (p: P, u: U) => (venteAuDetail(p) ? (u === "gros" ? p.unite_gros : p.unite) : p.unite);
+  const nomUnite = (p: P, u: U) => nomNiveau(p, u);
   const reinit = () => { setRecu(null); setErreur(null); };
 
   /** Ajoute une quantité (1, ½, ¼) à la ligne « produit + unité » sans montant. */
@@ -142,6 +143,7 @@ export function Caisse({ produits }: { produits: P[] }) {
             const ud = nomUnite(p, "detail");
             const boutons: { cle: string; haut: string; bas: string; q: number; u: U }[] = [];
             if (detail) boutons.push({ cle: "g", haut: `+1 ${p.unite_gros}`, bas: fcfa(prixDe(p, "gros")), q: 1, u: "gros" });
+            if (aNiveauMoyen(p)) boutons.push({ cle: "m", haut: `+1 ${p.unite_moyen}`, bas: fcfa(prixDe(p, "moyen")), q: 1, u: "moyen" });
             boutons.push({ cle: "d", haut: `+1 ${ud}`, bas: fcfa(p.prix_vente), q: 1, u: "detail" });
             if (p.fractionnable) {
               boutons.push({ cle: "demi", haut: `+½ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 2)), q: 0.5, u: "detail" });

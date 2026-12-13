@@ -134,3 +134,9 @@ END $$;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS fractionnable BOOLEAN NOT NULL DEFAULT false;
 -- Montant demandé par le client (« pour 100 F ») : la quantité servie en découle
 ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS montant INTEGER;
+
+-- 3e niveau d'unité (facultatif) : carton → paquet → bonbon.
+-- « contenance » reste le nombre d'unités de détail dans 1 unité de gros ; « contenance_moyen » celui dans 1 unité intermédiaire.
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS unite_moyen TEXT;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS contenance_moyen INTEGER;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_vente_moyen INTEGER;

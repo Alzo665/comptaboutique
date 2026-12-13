@@ -21,7 +21,7 @@ export default async function TableauDeBord() {
         WHERE boutique_id = ${b} AND date_depense = CURRENT_DATE`,
     sql`SELECT COALESCE(SUM(montant),0)::int AS total FROM depenses
         WHERE boutique_id = ${b} AND date_depense >= date_trunc('month', now())::date`,
-    sql`SELECT id, nom, stock, seuil_alerte, unite, unite_gros, contenance FROM produits
+    sql`SELECT id, nom, stock, seuil_alerte, unite, unite_gros, contenance, unite_moyen, contenance_moyen FROM produits
         WHERE boutique_id = ${b} AND actif AND stock <= seuil_alerte ORDER BY stock ASC LIMIT 8`,
     sql`SELECT id, total, mode_paiement, client, created_at FROM ventes
         WHERE boutique_id = ${b} ORDER BY created_at DESC LIMIT 5`,
@@ -36,7 +36,8 @@ export default async function TableauDeBord() {
   ]);
 
   const stockProduits = await sql<Parameters<typeof valeurStock>[0][]>`
-    SELECT stock, prix_achat, prix_vente, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros
+    SELECT stock, prix_achat, prix_vente, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros,
+           unite_moyen, contenance_moyen, prix_vente_moyen
     FROM produits WHERE boutique_id = ${b} AND actif AND stock > 0`;
   const marchandise = stockProduits.reduce((a, p) => { const v = valeurStock(p); return { achat: a.achat + v.achat, vente: a.vente + v.vente }; }, { achat: 0, vente: 0 });
 

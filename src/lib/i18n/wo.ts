@@ -305,4 +305,12 @@ export const wo: Record<Cle, string> = {
   "caisse.montantTropPetit": "Xaalis bi dafa tuuti lool ngir produit bii.",
   "err.fractionInterdite": "« {nom} » duñu ko jaay ci xaaj. Takkal « Dañu koy jaay itam ci xaaj » ci Stock.",
   "err.virguleInterdite": "Lim yu am wirgul (0,5…) ngir produit yi ñuy jaay ci xaaj rekk la.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "Yokk benn natt bu nekk ci digg bi",
+  "stock.niveauMoyenAide": "Misaal: kartoŋ → paket → bombon, walla kartoŋ → boyet → benn.",
+  "stock.uniteMoyen": "Natt bu digg",
+  "stock.exempleMoyen": "paket",
+  "stock.stockMoyen": "+ {moyen} yu fees ci kaw",
+  "stock.stockDetailMoyen": "+ {detail} ci kaw (paket bu ubbiku)",
+  "err.uniteMoyen": "Bindal turu natt bu digg bi (misaal: paket).",
 };

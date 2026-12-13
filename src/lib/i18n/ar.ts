@@ -303,4 +303,12 @@ export const ar: Record<Cle, string> = {
   "caisse.montantTropPetit": "المبلغ صغير جداً لهذا المنتج.",
   "err.fractionInterdite": "«{nom}» لا يُباع بالأجزاء. فعّل «يُباع أيضاً بأجزاء» في المخزون.",
   "err.virguleInterdite": "الكميات العشرية (0.5…) مخصصة للمنتجات المباعة بالأجزاء.",
+  // 3e niveau d'unité
+  "stock.niveauMoyen": "إضافة وحدة وسطى",
+  "stock.niveauMoyenAide": "مثال: كرتونة ← علبة ← حبة حلوى، أو كرتونة ← علبة ← قطعة.",
+  "stock.uniteMoyen": "الوحدة الوسطى",
+  "stock.exempleMoyen": "علبة",
+  "stock.stockMoyen": "+ {moyen} ممتلئة إضافية",
+  "stock.stockDetailMoyen": "+ {detail} إضافية (علبة مفتوحة)",
+  "err.uniteMoyen": "أدخل اسم الوحدة الوسطى (مثلاً: علبة).",
 };
