@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
 import { fcfa, MODES_PAIEMENT } from "@/lib/format";
 import { useT } from "@/components/Langue";
+import { ImageProduit } from "@/components/ImageProduit";
 import { aNiveauMoyen, consigneLigne, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 export type ProduitCaisse = Conditionnement & {
   id: number; nom: string; prix_vente: number; stock: number; prix_vente_gros: number | null; fractionnable: boolean;
   prix_vente_moyen: number | null; consigne: number | null; consigne_gros: number | null;
+  icone: string | null; photo_v: number;
 };
 type P = ProduitCaisse;
 type U = Niveau;
@@ -141,7 +143,8 @@ export function Caisse({ produits }: { produits: P[] }) {
             if (!detail && !p.fractionnable) {
               return (
                 <button key={p.id} disabled={!tient(p, "detail", 1)} onClick={() => ajouter(p.id, "detail", 1)}
-                  className={`carte text-left transition hover:border-marque-500 disabled:opacity-40 ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
+                  className={`carte flex flex-col items-center gap-1 p-3 text-center transition hover:border-marque-500 disabled:opacity-40 ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
+                  <ImageProduit p={p} taille={72} />
                   <p className="font-medium leading-tight">{p.nom}</p>
                   <p className="mt-1 text-sm text-marque-700">{fcfa(p.prix_vente)}{p.unite ? ` / ${p.unite}` : ""}</p>
                   {infoStock}
@@ -162,9 +165,12 @@ export function Caisse({ produits }: { produits: P[] }) {
             const valeurMontant = montantOuvert ? Number(saisieMontant.valeur) : 0;
             return (
               <div key={p.id} className={`carte col-span-2 space-y-2 sm:col-span-1 ${restant <= 0 && !dansPanier ? "opacity-40" : ""} ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
-                <div>
-                  <p className="font-medium leading-tight">{p.nom}</p>
-                  {infoStock}
+                <div className="flex items-center gap-3">
+                  <ImageProduit p={p} taille={56} />
+                  <div className="min-w-0">
+                    <p className="font-medium leading-tight">{p.nom}</p>
+                    {infoStock}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {boutons.map((b) => (
@@ -214,7 +220,8 @@ export function Caisse({ produits }: { produits: P[] }) {
               if (l.montant != null) {
                 return (
                   <li key={l.cle} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <div className="min-w-0">
+                    <ImageProduit p={p} taille={32} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{nom}</p>
                       <p className="text-xs text-gray-500">{t("caisse.ligneMontant", { montant: fcfa(l.montant), q: texteQte(quantiteDe(l)), u: u || "" })}</p>
                     </div>
@@ -227,7 +234,8 @@ export function Caisse({ produits }: { produits: P[] }) {
               return (
                 <li key={l.cle} className="py-2 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
+                  <ImageProduit p={p} taille={32} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{nom}</p>
                     <p className="text-xs text-gray-500">{fcfa(prixDe(p, l.u))} × {texteQte(l.quantite)}{u ? ` ${u}` : ""} = {fcfa(montantDe(l))}</p>
                   </div>

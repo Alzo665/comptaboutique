@@ -130,4 +130,11 @@ export const snk: Partial<Dictionnaire> = {
   "err.consigneRien": "Butelle baa kesu ke ru yi limu safa.",
   "err.consigneTropDeVides": "Ken dangi ke kiliyaanu da ({b} butelle, {c} kesu).",
   "ok.consigneRemboursee": "Xaalisi taxante ru ña: {montant}.",
+  // Images des produits
+  "image.titre": "Kiraaxun nataali",
+  "image.aide": "Foto ñaagu baa nataali sugandi: kesi noqu, a ga nataali kaama yen.",
+  "image.photo": "Foto ñaagu",
+  "image.choisir": "Nataali sugandi",
+  "image.retirer": "Nataali bogu",
+  "err.photo": "Foto ke ma waawa golliindi. A meeñe foto tana.",
 };

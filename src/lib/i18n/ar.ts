@@ -352,4 +352,11 @@ export const ar: Record<Cle, string> = {
   "err.consigneRien": "أدخل عدد القوارير أو الصناديق المُرجعة.",
   "err.consigneTropDeVides": "هذا أكثر مما لدى الزبائن ({b} قارورة، {c} صندوق).",
   "ok.consigneRemboursee": "تم رد الرهن: {montant}.",
+  // Images des produits
+  "image.titre": "صورة المنتج",
+  "image.aide": "التقط صورة أو اختر صورة جاهزة: عند الصندوق يكفي لمس الصورة.",
+  "image.photo": "التقاط صورة",
+  "image.choisir": "اختيار صورة",
+  "image.retirer": "إزالة الصورة",
+  "err.photo": "لا يمكن استخدام هذه الصورة. جرّب صورة أخرى.",
 };

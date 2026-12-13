@@ -354,4 +354,11 @@ export const ln: Record<Cle, string> = {
   "err.consigneRien": "Koma motango ya milangi to bakesi oyo ezongi.",
   "err.consigneTropDeVides": "Yango eleki oyo ezali epai ya basombi (milangi {b}, bakesi {c}).",
   "ok.consigneRemboursee": "Consigne ezongisami: {montant}.",
+  // Images des produits
+  "image.titre": "Elilingi ya eloko",
+  "image.aide": "Zwá foto to pona elilingi: na caisse, okosimba kaka elilingi.",
+  "image.photo": "Zwá foto",
+  "image.choisir": "Pona elilingi",
+  "image.retirer": "Longola elilingi",
+  "err.photo": "Foto oyo ekoki kosalelama te. Meka foto mosusu.",
 };

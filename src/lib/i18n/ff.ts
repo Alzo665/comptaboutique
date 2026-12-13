@@ -368,4 +368,11 @@ export const ff: Record<Cle, string> = {
   "err.consigneRien": "Winndu limoore boyteeje walla kees artiraaɗe.",
   "err.consigneTropDeVides": "Ɗum ɓuri ko woni e kliyaan ɓe ({b} boyteel, {c} kees).",
   "ok.consigneRemboursee": "Ngalu taƴotee artiraama: {montant}.",
+  // Images des produits
+  "image.titre": "Natal jeyre nde",
+  "image.aide": "Ɓattu foto walla suɓo natal: e kees, hiɓe meemoo natal ngal tan.",
+  "image.photo": "Ɓattu foto",
+  "image.choisir": "Suɓo natal",
+  "image.retirer": "Itt natal ngal",
+  "err.photo": "Foto o waawaa huutoreede. Eto foto goo.",
 };

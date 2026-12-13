@@ -352,4 +352,11 @@ export const pt: Record<Cle, string> = {
   "err.consigneRien": "Indique o número de garrafas ou grades devolvidas.",
   "err.consigneTropDeVides": "É mais do que os clientes têm ({b} garrafa(s), {c} grade(s)).",
   "ok.consigneRemboursee": "Tara devolvida: {montant}.",
+  // Images des produits
+  "image.titre": "Imagem do produto",
+  "image.aide": "Tire uma foto ou escolha uma imagem: na caixa, basta tocar na imagem.",
+  "image.photo": "Tirar uma foto",
+  "image.choisir": "Escolher uma imagem",
+  "image.retirer": "Retirar a imagem",
+  "err.photo": "Não é possível usar esta foto. Tente outra.",
 };

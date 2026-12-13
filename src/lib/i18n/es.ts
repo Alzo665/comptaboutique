@@ -352,4 +352,11 @@ export const es: Record<Cle, string> = {
   "err.consigneRien": "Indique el número de botellas o cajas devueltas.",
   "err.consigneTropDeVides": "Es más de lo que tienen los clientes ({b} botella(s), {c} caja(s)).",
   "ok.consigneRemboursee": "Depósito devuelto: {montant}.",
+  // Images des produits
+  "image.titre": "Imagen del producto",
+  "image.aide": "Haga una foto o elija una imagen: en la caja bastará con tocar la imagen.",
+  "image.photo": "Hacer una foto",
+  "image.choisir": "Elegir una imagen",
+  "image.retirer": "Quitar la imagen",
+  "err.photo": "No se puede usar esta foto. Pruebe con otra.",
 };

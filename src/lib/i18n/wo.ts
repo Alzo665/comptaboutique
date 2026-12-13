@@ -354,4 +354,11 @@ export const wo: Record<Cle, string> = {
   "err.consigneRien": "Bindal limu butéel walla kees yi ñu delloo.",
   "err.consigneTropDeVides": "Ëpp na li nekk ca kiliyaan yi ({b} butéel, {c} kees).",
   "ok.consigneRemboursee": "Delloo nañu xaalisu dénk bi: {montant}.",
+  // Images des produits
+  "image.titre": "Nataalu njaay mi",
+  "image.aide": "Fotoograafil walla tànn benn nataal: ci kees bi, danga laal nataal bi rekk.",
+  "image.photo": "Fotoograafil",
+  "image.choisir": "Tànn benn nataal",
+  "image.retirer": "Far nataal bi",
+  "err.photo": "Mënuñu jëfandikoo foto bii. Jéemaatal ak beneen foto.",
 };

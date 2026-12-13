@@ -5,6 +5,8 @@ import { enregistrerProduit, reapprovisionner, archiverProduit } from "../../act
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { fcfa } from "@/lib/format";
 import { useT } from "@/components/Langue";
+import { ImageProduit } from "@/components/ImageProduit";
+import { ChoixImage } from "./ChoixImage";
 import { aNiveauMoyen, estFractionnableParDefaut, prixNiveau, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 export type Produit = Conditionnement & {
@@ -12,6 +14,7 @@ export type Produit = Conditionnement & {
   prix_achat: number; prix_vente: number; stock: number; seuil_alerte: number;
   prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean; prix_vente_moyen: number | null;
   consigne: number | null; consigne_gros: number | null;
+  icone: string | null; photo_v: number;
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
@@ -74,8 +77,13 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
   return (
     <tr>
       <td className="pl-4">
-        <p className="font-medium">{p.nom}</p>
-        {p.categorie && <p className="text-xs text-gray-400">{p.categorie}</p>}
+        <div className="flex items-center gap-2">
+          <ImageProduit p={p} taille={40} />
+          <div>
+            <p className="font-medium">{p.nom}</p>
+            {p.categorie && <p className="text-xs text-gray-400">{p.categorie}</p>}
+          </div>
+        </div>
       </td>
       <td className="whitespace-nowrap">
         {detail ? <>{fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance)}{par(p.unite_gros)}</> : <>{fcfa(p.prix_achat)}{par(p.unite)}</>}
@@ -128,6 +136,7 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
   const avaitDetail = produit ? venteAuDetail(produit) : false;
   const [detail, setDetail] = useState(avaitDetail);
   const [uniteGros, setUniteGros] = useState(produit?.unite_gros ?? "");
+  const [nomSaisi, setNomSaisi] = useState(produit?.nom ?? "");
   const [unite, setUnite] = useState(produit?.unite ?? "");
   // « Vendu en fractions » : coché d'office pour kg, litre, mètre… tant que le boutiquier n'y a pas touché
   const [fraction, setFraction] = useState(produit?.fractionnable ?? false);
@@ -166,12 +175,13 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
       {produit && <input type="hidden" name="id" value={produit.id} />}
       <div>
         <label className="etiquette">{t("commun.nom")}</label>
-        <input name="nom" required defaultValue={produit?.nom} className="champ" placeholder={t("stock.exempleNom")} />
+        <input name="nom" required value={nomSaisi} onChange={(e) => setNomSaisi(e.target.value)} className="champ" placeholder={t("stock.exempleNom")} />
       </div>
       <div>
         <label className="etiquette">{t("commun.categorie")}</label>
         <input name="categorie" defaultValue={produit?.categorie ?? ""} className="champ" placeholder={t("stock.exempleCategorie")} />
       </div>
+      <ChoixImage produit={produit} nom={nomSaisi} />
 
       <label className="flex items-start gap-3 rounded-lg border border-marque-200 bg-marque-50 p-3 sm:col-span-2">
         <input type="checkbox" name="detail" checked={detail} onChange={(e) => setDetail(e.target.checked)} className="mt-1 h-5 w-5" />

@@ -352,4 +352,11 @@ export const en: Record<Cle, string> = {
   "err.consigneRien": "Enter the number of bottles or crates returned.",
   "err.consigneTropDeVides": "That is more than what customers have ({b} bottle(s), {c} crate(s)).",
   "ok.consigneRemboursee": "Deposit refunded: {montant}.",
+  // Images des produits
+  "image.titre": "Product picture",
+  "image.aide": "Take a photo or choose a picture: at the till, just tap the picture.",
+  "image.photo": "Take a photo",
+  "image.choisir": "Choose a picture",
+  "image.retirer": "Remove picture",
+  "err.photo": "This photo cannot be used. Try another photo.",
 };

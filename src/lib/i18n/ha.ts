@@ -354,4 +354,11 @@ export const ha: Record<Cle, string> = {
   "err.consigneRien": "Shigar da yawan kwalabe ko kwanduna da aka dawo da su.",
   "err.consigneTropDeVides": "Wannan ya fi abin da ke hannun abokan ciniki (kwalba {b}, kwando {c}).",
   "ok.consigneRemboursee": "An mayar da kuɗin ajiya: {montant}.",
+  // Images des produits
+  "image.titre": "Hoton kaya",
+  "image.aide": "Ɗauki hoto ko zaɓi hoto: a wurin biya, sai ka taɓa hoton kawai.",
+  "image.photo": "Ɗauki hoto",
+  "image.choisir": "Zaɓi hoto",
+  "image.retirer": "Cire hoton",
+  "err.photo": "Ba za a iya amfani da wannan hoton ba. Gwada wani hoto.",
 };

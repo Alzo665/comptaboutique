@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
+import { EMOJIS } from "@/lib/icones";
 import { aNiveauMoyen, facteur, nomNiveau, r3, texteQte, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 const entier = z.coerce.number().int("err.entier").min(0, "err.negatif").max(1_000_000_000, "err.quantite");
@@ -93,6 +94,17 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
       uniteMoyen: null, contenanceMoyen: null, prixVenteMoyen: null };
   }
 
+  // Image : emoji de la liste, et/ou petite photo déjà réduite par le téléphone
+  const iconeBrute = String(brut.icone ?? "");
+  const icone = EMOJIS.has(iconeBrute) ? iconeBrute : null;
+  const photoAction = String(brut.photoAction ?? "garder");
+  let photo: Buffer | null = null, photoType: string | null = null;
+  if (photoAction === "nouvelle") {
+    const m = /^data:(image\/(?:webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/.exec(String(brut.photo ?? ""));
+    if (!m || m[2].length > 120_000) return { erreur: "err.photo" };
+    photo = Buffer.from(m[2], "base64"); photoType = m[1];
+  }
+
   if (v.stock > 2_000_000_000 || v.seuil > 2_000_000_000) return { erreur: "err.quantite" };
   // Virgule seulement pour un produit vendu en fractions (kg, litre…)
   if (!fractionnable && (!Number.isInteger(v.stock) || !Number.isInteger(v.seuil))) return { erreur: "err.virguleInterdite" };
@@ -106,16 +118,23 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
         prix_achat_gros = ${v.prixAchatGros}, prix_vente_gros = ${v.prixVenteGros},
         stock = ${v.stock}, seuil_alerte = ${v.seuil}, fractionnable = ${fractionnable},
         unite_moyen = ${v.uniteMoyen}, contenance_moyen = ${v.contenanceMoyen}, prix_vente_moyen = ${v.prixVenteMoyen},
-        consigne = ${consigne}, consigne_gros = ${consigneGros}
+        consigne = ${consigne}, consigne_gros = ${consigneGros}, icone = ${icone}
       WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
+    if (photoAction === "nouvelle") {
+      await sql`UPDATE produits SET photo = ${photo}, photo_type = ${photoType}, photo_v = photo_v + 1
+                WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
+    } else if (photoAction === "retirer") {
+      await sql`UPDATE produits SET photo = NULL, photo_type = NULL, photo_v = 0 WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
+    }
   } else {
     await sql`
       INSERT INTO produits (boutique_id, nom, categorie, unite, unite_gros, contenance, prix_achat, prix_vente,
         prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable, unite_moyen, contenance_moyen, prix_vente_moyen,
-        consigne, consigne_gros)
+        consigne, consigne_gros, icone, photo, photo_type, photo_v)
       VALUES (${s.boutiqueId}, ${nom.data}, ${categorie}, ${v.unite}, ${v.uniteGros}, ${v.contenance}, ${v.prixAchat},
         ${v.prixVente}, ${v.prixAchatGros}, ${v.prixVenteGros}, ${v.stock}, ${v.seuil}, ${fractionnable},
-        ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen}, ${consigne}, ${consigneGros})`;
+        ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen}, ${consigne}, ${consigneGros},
+        ${icone}, ${photo}, ${photoType}, ${photo ? 1 : 0})`;
   }
   revalidatePath("/produits");
   revalidatePath("/ventes");

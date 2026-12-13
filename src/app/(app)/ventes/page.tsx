@@ -12,7 +12,7 @@ export default async function PageVentes() {
   const [produits, ventes] = await Promise.all([
     sql<ProduitCaisse[]>`
       SELECT id, nom, prix_vente, stock, unite, unite_gros, contenance, prix_vente_gros, fractionnable,
-             unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros FROM produits
+             unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v FROM produits
       WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`,
     sql`SELECT v.id, v.total, v.consigne, v.mode_paiement, v.client, v.created_at,
                string_agg(lv.nom_produit || ' × ' || replace(rtrim(rtrim(lv.quantite::text, '0'), '.'), '.', ',')

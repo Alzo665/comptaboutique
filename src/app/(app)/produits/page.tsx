@@ -13,7 +13,7 @@ export default async function PageProduits() {
   const produits = await sql<Produit[]>`
     SELECT id, nom, categorie, prix_achat, prix_vente, stock, seuil_alerte,
            unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,
-           unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros
+           unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v
     FROM produits WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`;
   const t = await obtenirT();
   const total = produits.reduce((a, p) => { const v = valeurStock(p); return { achat: a.achat + v.achat, vente: a.vente + v.vente }; }, { achat: 0, vente: 0 });

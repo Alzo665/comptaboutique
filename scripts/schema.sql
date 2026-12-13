@@ -161,3 +161,11 @@ CREATE TABLE IF NOT EXISTS consignes (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS consignes_boutique_idx ON consignes(boutique_id, created_at);
+
+-- Images des produits (pour ceux qui ne lisent pas : on touche l'image à la caisse)
+-- icone = image toute prête (emoji) ; photo = petite photo prise avec le téléphone (≈ 10 Ko, 192 px)
+-- photo_v change à chaque nouvelle photo : l'adresse de l'image change et le téléphone peut la garder en cache.
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS icone TEXT;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo BYTEA;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo_type TEXT;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo_v INTEGER NOT NULL DEFAULT 0;

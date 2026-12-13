@@ -363,6 +363,13 @@ export const fr = {
   "err.consigneRien": "Indiquez le nombre de bouteilles ou de casiers rapportés.",
   "err.consigneTropDeVides": "C’est plus que ce qui est chez les clients ({b} bouteille(s), {c} casier(s)).",
   "ok.consigneRemboursee": "Consigne rendue : {montant}.",
+  // Images des produits
+  "image.titre": "Image du produit",
+  "image.aide": "Prenez une photo ou choisissez une image : à la caisse, il suffira de toucher l’image.",
+  "image.photo": "Prendre une photo",
+  "image.choisir": "Choisir une image",
+  "image.retirer": "Retirer l’image",
+  "err.photo": "Photo impossible à utiliser. Réessayez avec une autre photo.",
 } as const;
 
 export type Cle = keyof typeof fr;
