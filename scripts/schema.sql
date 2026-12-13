@@ -118,3 +118,19 @@ ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_achat_gros INTEGER;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_vente_gros INTEGER;
 ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS unite TEXT;
 ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS quantite_stock INTEGER;
+
+-- Quantités à virgule : demi-kilo, quart de litre, « pour 100 F de sucre ».
+-- Stock, seuil et quantités vendues passent en NUMERIC (3 décimales). Ne s'exécute qu'une fois.
+DO $$
+BEGIN
+  IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'produits' AND column_name = 'stock') = 'integer' THEN
+    ALTER TABLE produits ALTER COLUMN stock TYPE NUMERIC(14,3);
+    ALTER TABLE produits ALTER COLUMN seuil_alerte TYPE NUMERIC(14,3);
+    ALTER TABLE lignes_vente ALTER COLUMN quantite TYPE NUMERIC(14,3);
+    ALTER TABLE lignes_vente ALTER COLUMN quantite_stock TYPE NUMERIC(14,3);
+  END IF;
+END $$;
+-- Produit vendu en fractions (½, ¼, au montant) : kg, litre, mètre…
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS fractionnable BOOLEAN NOT NULL DEFAULT false;
+-- Montant demandé par le client (« pour 100 F ») : la quantité servie en découle
+ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS montant INTEGER;

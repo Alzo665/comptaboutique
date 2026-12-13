@@ -68,4 +68,17 @@ export const snk: Partial<Dictionnaire> = {
   "inv.total": "Su",
   "inv.vide": "Produwi baane ntaxa safa.",
   "inv.note": "Sanqu sere = hari be ni stock kanma × sanqu sere. Produwi be ga sefe detayi ya, gro renmun (saaku, kartoŋ…) ga xasu gro sere ya, a toxo ga xasu detayi sere ya.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "A ga sefe {u} kanpe ya fana: ½, ¼, 1,5… baa « 100 F ya »",
+  "stock.fractionnableAide": "A sugandi sukaro, maaro, tulu, nono gunbe… ya. Bombon baa paake ntaxa.",
+  "caisse.pourMontant": "Wuri hari ya (misali 100 F)",
+  "caisse.montantClient": "Wuri ke sanqunde ga ri a ya (FCFA)",
+  "caisse.ajouter": "Ra a fo",
+  "caisse.servir": "A ri: {q} {u} kitaxun",
+  "caisse.ligneMontant": "{montant} → {q} {u}",
+  "caisse.retirer": "A bono",
+  "caisse.montantInvalide": "Wuri hari ma siro.",
+  "caisse.montantTropPetit": "Wuri hari xa lenme ken produwi ya.",
+  "err.fractionInterdite": "« {nom} » ma sefe kanpe ya. « A ga sefe kanpe ya fana » sugandi Stock kanma.",
+  "err.virguleInterdite": "Hari be ni wirgili (0,5…) wa produwi be ga sefe kanpe ya yan ya.",
 };

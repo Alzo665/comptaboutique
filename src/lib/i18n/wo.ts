@@ -292,4 +292,17 @@ export const wo: Record<Cle, string> = {
   "inv.total": "Lépp",
   "inv.vide": "Amul benn produit bu ñu bind.",
   "inv.note": "Njëgu jënd = lim bi ci stock × njëgu jënd. Ci produit yi ñuy jaay ci detaay, gro yi fees (saaku, kartoŋ…) ci njëgu gro lañu leen waññee, li des ci njëgu detaay.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Dañu koy jaay itam ci xaaj {u}: ½, ¼, 1,5… walla « 100 F »",
+  "stock.fractionnableAide": "Takkal ko ngir suukar, ceeb, diw, meew mu wow… Du ngir bombon walla paket.",
+  "caisse.pourMontant": "Ci xaalis (misaal 100 F)",
+  "caisse.montantClient": "Xaalis bi kiliyaa bi joxe (FCFA)",
+  "caisse.ajouter": "Yokk",
+  "caisse.servir": "Nga jox ko: lu tollu ci {q} {u}",
+  "caisse.ligneMontant": "{montant} → {q} {u}",
+  "caisse.retirer": "Far",
+  "caisse.montantInvalide": "Xaalis bi baaxul.",
+  "caisse.montantTropPetit": "Xaalis bi dafa tuuti lool ngir produit bii.",
+  "err.fractionInterdite": "« {nom} » duñu ko jaay ci xaaj. Takkal « Dañu koy jaay itam ci xaaj » ci Stock.",
+  "err.virguleInterdite": "Lim yu am wirgul (0,5…) ngir produit yi ñuy jaay ci xaaj rekk la.",
 };

@@ -292,4 +292,17 @@ export const ha: Record<Cle, string> = {
   "inv.total": "Jimilla",
   "inv.vide": "Babu kayan da aka rubuta.",
   "inv.note": "Darajar saye = yawan kaya × farashin saye. Ga kayan da ake sayarwa dalla-dalla, cikakkun ma'aunin sari (buhu, kwali…) ana ƙirga su da farashin sari, sauran da farashin dalla-dalla.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Ana kuma sayar da shi a guntu-guntu na {u}: ½, ¼, 1,5… ko « na 100 F »",
+  "stock.fractionnableAide": "Zaɓa don sukari, shinkafa, mai, madarar gari… Ba don alewa ko fakiti ba.",
+  "caisse.pourMontant": "Na kuɗi (misali 100 F)",
+  "caisse.montantClient": "Kuɗin da abokin ciniki ya bayar (FCFA)",
+  "caisse.ajouter": "Ƙara",
+  "caisse.servir": "Abin da za a bayar: kusan {q} {u}",
+  "caisse.ligneMontant": "Na {montant} → {q} {u}",
+  "caisse.retirer": "Cire",
+  "caisse.montantInvalide": "Kuɗin ba daidai ba ne.",
+  "caisse.montantTropPetit": "Kuɗin ya yi ƙanƙanta ga wannan kaya.",
+  "err.fractionInterdite": "Ba a sayar da « {nom} » a guntu-guntu. Zaɓi « Ana kuma sayar da shi a guntu-guntu » a cikin Kaya.",
+  "err.virguleInterdite": "Yawan da ke da wakafi (0,5…) don kayan da ake sayarwa a guntu-guntu ne kawai.",
 };

@@ -16,7 +16,7 @@ export default async function PageInventaire() {
   const t = await obtenirT();
   const produits = await sql<Produit[]>`
     SELECT id, nom, categorie, prix_achat, prix_vente, stock, seuil_alerte,
-           unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros
+           unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable
     FROM produits WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY categorie NULLS LAST, nom`;
   const lignes = produits.map((p) => ({ p, ...valeurStock(p) }));
   const total = lignes.reduce((a, l) => ({ achat: a.achat + l.achat, vente: a.vente + l.vente }), { achat: 0, vente: 0 });

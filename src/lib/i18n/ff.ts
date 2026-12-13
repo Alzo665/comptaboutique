@@ -306,4 +306,17 @@ export const ff: Record<Cle, string> = {
   "inv.total": "Fof",
   "inv.vide": "Alaa piropuwi winndaaɗo.",
   "inv.note": "Coggu somuya = keewal e keddigal × coggu somuya. E piropuwi yeeyeteeɗi seeɗa seeɗa, gro keewɗe (saaku, kartoŋ…) ina limee e coggu gro, ko heddii e coggu seeɗa seeɗa.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Ena yeeyee kadi e pecce {u}: ½, ¼, 1,5… maa « ngam 100 F »",
+  "stock.fractionnableAide": "Huccu ɗum ngam suukara, maaro, nebam, kosam pooɗam… Wonaa bombon walla paket.",
+  "caisse.pourMontant": "E kaalis (misal 100 F)",
+  "caisse.montantClient": "Kaalis ko soodoowo okki (FCFA)",
+  "caisse.ajouter": "Ɓeydu",
+  "caisse.servir": "Rokku: hono {q} {u}",
+  "caisse.ligneMontant": "{montant} → {q} {u}",
+  "caisse.retirer": "Ittu",
+  "caisse.montantInvalide": "Kaalis oo moƴƴaani.",
+  "caisse.montantTropPetit": "Kaalis oo ina famɗi no feewi ngam piropuwi ɗii.",
+  "err.fractionInterdite": "« {nom} » yeeyetaake e pecce. Huccu « Ena yeeyee kadi e pecce » e Keddigal.",
+  "err.virguleInterdite": "Keewal ngal wirgul (0,5…) ko ngam piropuwi yeeyeteeɗi e pecce tan.",
 };

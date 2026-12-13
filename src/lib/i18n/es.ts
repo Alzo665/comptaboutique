@@ -290,4 +290,17 @@ export const es: Record<Cle, string> = {
   "inv.total": "Total",
   "inv.vide": "Ningún producto registrado.",
   "inv.note": "Valor de compra = cantidad en existencia × precio de compra. Para los productos vendidos al por menor, las unidades al por mayor completas (sacos, cajas…) se cuentan al precio al por mayor y el resto al precio al por menor.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "También se vende en fracciones de {u}: ½, ¼, 1,5… o «por 100 F»",
+  "stock.fractionnableAide": "Márquelo para azúcar, arroz, aceite, leche en polvo… No para caramelos ni paquetes.",
+  "caisse.pourMontant": "Por un importe (ej. 100 F)",
+  "caisse.montantClient": "Importe que da el cliente (FCFA)",
+  "caisse.ajouter": "Añadir",
+  "caisse.servir": "A servir: unos {q} {u}",
+  "caisse.ligneMontant": "Por {montant} → {q} {u}",
+  "caisse.retirer": "Quitar",
+  "caisse.montantInvalide": "Importe no válido.",
+  "caisse.montantTropPetit": "Importe demasiado pequeño para este producto.",
+  "err.fractionInterdite": "«{nom}» no se vende en fracciones. Marque «También se vende en fracciones» en Existencias.",
+  "err.virguleInterdite": "Las cantidades con decimales (0,5…) son solo para productos vendidos en fracciones.",
 };

@@ -290,4 +290,17 @@ export const ar: Record<Cle, string> = {
   "inv.total": "المجموع",
   "inv.vide": "لا توجد منتجات مسجلة.",
   "inv.note": "قيمة الشراء = الكمية في المخزون × سعر الشراء. للمنتجات المباعة بالتجزئة، تُحسب وحدات الجملة الكاملة (أكياس، كراتين…) بسعر الجملة والباقي بسعر التجزئة.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "يُباع أيضاً بأجزاء من {u}: ½، ¼، 1.5… أو «بـ 100 فرنك»",
+  "stock.fractionnableAide": "فعّله للسكر والأرز والزيت والحليب المجفف… وليس للحلوى أو العلب.",
+  "caisse.pourMontant": "بمبلغ (مثلاً 100 فرنك)",
+  "caisse.montantClient": "المبلغ الذي يدفعه الزبون (فرنك)",
+  "caisse.ajouter": "أضف",
+  "caisse.servir": "الكمية: حوالي {q} {u}",
+  "caisse.ligneMontant": "بـ {montant} ← {q} {u}",
+  "caisse.retirer": "إزالة",
+  "caisse.montantInvalide": "مبلغ غير صحيح.",
+  "caisse.montantTropPetit": "المبلغ صغير جداً لهذا المنتج.",
+  "err.fractionInterdite": "«{nom}» لا يُباع بالأجزاء. فعّل «يُباع أيضاً بأجزاء» في المخزون.",
+  "err.virguleInterdite": "الكميات العشرية (0.5…) مخصصة للمنتجات المباعة بالأجزاء.",
 };

@@ -5,23 +5,31 @@ import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
 import { fcfa, MODES_PAIEMENT } from "@/lib/format";
 import { useT } from "@/components/Langue";
-import { texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
-export type ProduitCaisse = Conditionnement & { id: number; nom: string; prix_vente: number; stock: number; prix_vente_gros: number | null };
+export type ProduitCaisse = Conditionnement & {
+  id: number; nom: string; prix_vente: number; stock: number; prix_vente_gros: number | null; fractionnable: boolean;
+};
 type P = ProduitCaisse;
 type U = "detail" | "gros";
-const cle = (id: number, u: U) => `${id}:${u}`;
+
+/**
+ * Ligne du panier. Le même produit peut apparaître plusieurs fois : en sac, au kg, et « pour 100 F ».
+ * - quantite : nombre d'unités (sac ou kg), à virgule possible pour un produit vendu en fractions ;
+ * - montant : vente « pour X F », la quantité servie en découle (montant ÷ prix du kg).
+ */
+type Ligne = { cle: string; id: number; u: U; quantite: number; montant?: number };
 
 export function Caisse({ produits }: { produits: P[] }) {
   const router = useRouter();
   const t = useT();
-  // Panier : « id:unité » → quantité (le même produit peut être pris en sac ET au kg)
-  const [panier, setPanier] = useState<Record<string, number>>({});
+  const [panier, setPanier] = useState<Ligne[]>([]);
   const [recherche, setRecherche] = useState("");
   const [mode, setMode] = useState("especes");
   const [client, setClient] = useState("");
   const [recu, setRecu] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [saisieMontant, setSaisieMontant] = useState<{ id: number; valeur: string } | null>(null);
   const [enCours, demarrer] = useTransition();
 
   const parId = useMemo(() => new Map(produits.map((p) => [p.id, p])), [produits]);
@@ -31,43 +39,72 @@ export function Caisse({ produits }: { produits: P[] }) {
   }, [produits, recherche]);
 
   const prixDe = (p: P, u: U) => (u === "gros" ? (p.prix_vente_gros ?? p.prix_vente * (p.contenance ?? 1)) : p.prix_vente);
-  const lignes = Object.entries(panier)
-    .map(([k, q]) => { const [id, u] = k.split(":"); return { p: parId.get(Number(id))!, u: u as U, q }; })
-    .filter((l) => l.p);
-  const total = lignes.reduce((t, l) => t + prixDe(l.p, l.u) * l.q, 0);
+  /** Quantité servie (montant converti en kg). */
+  const quantiteDe = (l: Ligne) => (l.montant != null ? r3(l.montant / Math.max(1, prixDe(parId.get(l.id)!, "detail"))) : l.quantite);
+  const montantDe = (l: Ligne) => (l.montant ?? Math.round(prixDe(parId.get(l.id)!, l.u) * l.quantite));
+  const lignes = panier.filter((l) => parId.has(l.id));
+  const total = lignes.reduce((s, l) => s + montantDe(l), 0);
 
-  /** Unités de stock déjà prises dans le panier pour ce produit (sacs convertis en kg). */
-  const pris = (p: P, c: Record<string, number> = panier) =>
-    unitesDeStock(p, c[cle(p.id, "gros")] ?? 0, "gros") + unitesDeStock(p, c[cle(p.id, "detail")] ?? 0, "detail");
-  const peutAjouter = (p: P, u: U) => pris(p) + unitesDeStock(p, 1, u) <= p.stock;
+  /** Unités de stock prises dans le panier pour ce produit (sacs convertis en kg), en excluant éventuellement une ligne. */
+  const pris = (p: P, liste: Ligne[] = panier, sauf?: string) =>
+    r3(liste.filter((l) => l.id === p.id && l.cle !== sauf).reduce((s, l) => s + unitesDeStock(p, quantiteDe(l), l.u), 0));
+  const tient = (p: P, u: U, q: number, liste: Ligne[] = panier, sauf?: string) => pris(p, liste, sauf) + unitesDeStock(p, q, u) <= r3(p.stock) + 1e-9;
 
-  function ajuster(id: number, u: U, delta: number) {
-    setRecu(null); setErreur(null);
-    setPanier((c) => {
+  const nomUnite = (p: P, u: U) => (venteAuDetail(p) ? (u === "gros" ? p.unite_gros : p.unite) : p.unite);
+  const reinit = () => { setRecu(null); setErreur(null); };
+
+  /** Ajoute une quantité (1, ½, ¼) à la ligne « produit + unité » sans montant. */
+  function ajouter(id: number, u: U, q: number) {
+    reinit();
+    setPanier((liste) => {
       const p = parId.get(id)!;
-      const k = cle(id, u);
-      const actuel = c[k] ?? 0;
-      if (delta > 0 && pris(p, c) + unitesDeStock(p, delta, u) > p.stock) return c;
-      const q = Math.max(0, actuel + delta);
-      const n = { ...c };
-      if (q === 0) delete n[k]; else n[k] = q;
-      return n;
+      if (!tient(p, u, q, liste)) return liste;
+      const cle = `${id}:${u}`;
+      const l = liste.find((x) => x.cle === cle);
+      return l ? liste.map((x) => (x.cle === cle ? { ...x, quantite: r3(x.quantite + q) } : x)) : [...liste, { cle, id, u, quantite: q }];
     });
   }
 
-  const nomUnite = (p: P, u: U) => (venteAuDetail(p) ? (u === "gros" ? p.unite_gros : p.unite) : p.unite);
+  /** Change la quantité d'une ligne (boutons − / + ou saisie directe). */
+  function changerQuantite(cle: string, q: number) {
+    reinit();
+    setPanier((liste) => {
+      const l = liste.find((x) => x.cle === cle);
+      if (!l) return liste;
+      const p = parId.get(l.id)!;
+      const nq = r3(Math.max(0, q));
+      if (nq === 0) return liste.filter((x) => x.cle !== cle);
+      if (!p.fractionnable && !Number.isInteger(nq)) return liste;
+      if (!tient(p, l.u, nq, liste, cle)) return liste;
+      return liste.map((x) => (x.cle === cle ? { ...x, quantite: nq } : x));
+    });
+  }
+
+  /** Vente « pour X F » : une ligne à part par montant. */
+  function ajouterMontant(id: number, montant: number) {
+    const p = parId.get(id)!;
+    if (!Number.isInteger(montant) || montant <= 0) { setErreur(t("caisse.montantInvalide")); return; }
+    const q = r3(montant / Math.max(1, p.prix_vente));
+    if (q <= 0) { setErreur(t("caisse.montantTropPetit")); return; }
+    if (!tient(p, "detail", q)) { setErreur(t("err.stockInsuffisant", { nom: p.nom, n: texteStock(r3(p.stock - pris(p)), p) })); return; }
+    reinit();
+    setPanier((liste) => [...liste, { cle: `${id}:m:${Date.now()}`, id, u: "detail", quantite: q, montant }]);
+    setSaisieMontant(null);
+  }
 
   function valider() {
     setErreur(null);
     demarrer(async () => {
       const r = await enregistrerVente({
-        lignes: lignes.map((l) => ({ produitId: l.p.id, quantite: l.q, unite: l.u })),
+        lignes: lignes.map((l) => (l.montant != null
+          ? { produitId: l.id, quantite: quantiteDe(l), unite: l.u, montant: l.montant }
+          : { produitId: l.id, quantite: l.quantite, unite: l.u })),
         modePaiement: mode,
         client: client || undefined,
       });
       if (r.ok) {
         setRecu(t("caisse.recu", { id: r.venteId, total: fcfa(r.total) }) + (mode === "credit" ? t("caisse.ajouteeDettes") : ""));
-        setPanier({}); setClient("");
+        setPanier([]); setClient("");
         router.refresh();
       } else {
         setErreur(t(r.erreur, r.vars));
@@ -86,12 +123,14 @@ export function Caisse({ produits }: { produits: P[] }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {visibles.map((p) => {
             const dansPanier = pris(p);
-            const restant = p.stock - dansPanier;
+            const restant = r3(p.stock - dansPanier);
             const detail = venteAuDetail(p);
-            const infoStock = <p className="text-xs text-gray-400">{p.stock === 0 ? t("commun.rupture") : t("caisse.stockDe", { n: texteStock(restant, p) })}</p>;
-            if (!detail) {
+            const infoStock = <p className="text-xs text-gray-400">{p.stock <= 0 ? t("commun.rupture") : t("caisse.stockDe", { n: texteStock(Math.max(0, restant), p) })}</p>;
+
+            // Produit simple, vendu à l'unité : toute la carte est le bouton
+            if (!detail && !p.fractionnable) {
               return (
-                <button key={p.id} disabled={restant <= 0} onClick={() => ajuster(p.id, "detail", 1)}
+                <button key={p.id} disabled={!tient(p, "detail", 1)} onClick={() => ajouter(p.id, "detail", 1)}
                   className={`carte text-left transition hover:border-marque-500 disabled:opacity-40 ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
                   <p className="font-medium leading-tight">{p.nom}</p>
                   <p className="mt-1 text-sm text-marque-700">{fcfa(p.prix_vente)}{p.unite ? ` / ${p.unite}` : ""}</p>
@@ -99,6 +138,17 @@ export function Caisse({ produits }: { produits: P[] }) {
                 </button>
               );
             }
+
+            const ud = nomUnite(p, "detail");
+            const boutons: { cle: string; haut: string; bas: string; q: number; u: U }[] = [];
+            if (detail) boutons.push({ cle: "g", haut: `+1 ${p.unite_gros}`, bas: fcfa(prixDe(p, "gros")), q: 1, u: "gros" });
+            boutons.push({ cle: "d", haut: `+1 ${ud}`, bas: fcfa(p.prix_vente), q: 1, u: "detail" });
+            if (p.fractionnable) {
+              boutons.push({ cle: "demi", haut: `+½ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 2)), q: 0.5, u: "detail" });
+              boutons.push({ cle: "quart", haut: `+¼ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 4)), q: 0.25, u: "detail" });
+            }
+            const montantOuvert = saisieMontant?.id === p.id;
+            const valeurMontant = montantOuvert ? Number(saisieMontant.valeur) : 0;
             return (
               <div key={p.id} className={`carte col-span-2 space-y-2 sm:col-span-1 ${restant <= 0 && !dansPanier ? "opacity-40" : ""} ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
                 <div>
@@ -106,14 +156,34 @@ export function Caisse({ produits }: { produits: P[] }) {
                   {infoStock}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {(["gros", "detail"] as const).map((u) => (
-                    <button key={u} disabled={!peutAjouter(p, u)} onClick={() => ajuster(p.id, u, 1)}
+                  {boutons.map((b) => (
+                    <button key={b.cle} disabled={!tient(p, b.u, b.q)} onClick={() => ajouter(p.id, b.u, b.q)}
                       className="btn-sec flex min-w-0 flex-col items-center gap-0 px-1 py-1.5 text-sm disabled:opacity-40">
-                      <span className="max-w-full truncate font-semibold">+1 {nomUnite(p, u)}</span>
-                      <span className="whitespace-nowrap text-xs text-marque-700">{fcfa(prixDe(p, u))}</span>
+                      <span className="max-w-full truncate font-semibold">{b.haut}</span>
+                      <span className="whitespace-nowrap text-xs text-marque-700">{b.bas}</span>
                     </button>
                   ))}
+                  {p.fractionnable && p.prix_vente > 0 && !montantOuvert && (
+                    <button disabled={restant <= 0} onClick={() => { reinit(); setSaisieMontant({ id: p.id, valeur: "" }); }}
+                      className="btn-sec col-span-2 px-1 py-1.5 text-sm font-semibold disabled:opacity-40">
+                      💰 {t("caisse.pourMontant")}
+                    </button>
+                  )}
                 </div>
+                {montantOuvert && (
+                  <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); ajouterMontant(p.id, valeurMontant); }}>
+                    <label className="etiquette text-xs">{t("caisse.montantClient")}</label>
+                    <div className="flex gap-1">
+                      <input autoFocus type="number" inputMode="numeric" min={1} step={1} className="champ px-2 py-1" placeholder="100"
+                        value={saisieMontant.valeur} onChange={(e) => setSaisieMontant({ id: p.id, valeur: e.target.value })} />
+                      <button className="btn px-3 py-1 text-sm" disabled={!(valeurMontant > 0)}>{t("caisse.ajouter")}</button>
+                      <button type="button" className="btn-sec px-2 py-1 text-sm" onClick={() => setSaisieMontant(null)} aria-label={t("commun.annuler")}>✕</button>
+                    </div>
+                    {valeurMontant > 0 && (
+                      <p className="text-xs text-gray-600">{t("caisse.servir", { q: texteQte(r3(valeurMontant / p.prix_vente)), u: ud || "" })}</p>
+                    )}
+                  </form>
+                )}
               </div>
             );
           })}
@@ -126,19 +196,42 @@ export function Caisse({ produits }: { produits: P[] }) {
           <p className="text-sm text-gray-500">{t("caisse.toucher")}</p>
         ) : (
           <ul className="divide-y divide-gray-100">
-            {lignes.map(({ p, u, q }) => (
-              <li key={cle(p.id, u)} className="flex items-center justify-between gap-2 py-2 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.nom}{venteAuDetail(p) ? ` (${nomUnite(p, u)})` : ""}</p>
-                  <p className="text-xs text-gray-500">{fcfa(prixDe(p, u))} × {q}{nomUnite(p, u) ? ` ${nomUnite(p, u)}` : ""}</p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button className="btn-sec h-8 w-8 p-0" onClick={() => ajuster(p.id, u, -1)} aria-label="−">−</button>
-                  <span className="w-6 text-center">{q}</span>
-                  <button className="btn-sec h-8 w-8 p-0" onClick={() => ajuster(p.id, u, 1)} disabled={!peutAjouter(p, u)} aria-label="+">+</button>
-                </div>
-              </li>
-            ))}
+            {lignes.map((l) => {
+              const p = parId.get(l.id)!;
+              const u = nomUnite(p, l.u);
+              const nom = `${p.nom}${venteAuDetail(p) ? ` (${u})` : ""}`;
+              if (l.montant != null) {
+                return (
+                  <li key={l.cle} className="flex items-center justify-between gap-2 py-2 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{nom}</p>
+                      <p className="text-xs text-gray-500">{t("caisse.ligneMontant", { montant: fcfa(l.montant), q: texteQte(quantiteDe(l)), u: u || "" })}</p>
+                    </div>
+                    <button className="btn-sec h-8 px-2 text-xs text-red-600" onClick={() => { reinit(); setPanier((x) => x.filter((y) => y.cle !== l.cle)); }}>{t("caisse.retirer")}</button>
+                  </li>
+                );
+              }
+              const fraction = p.fractionnable && l.u === "detail";
+              return (
+                <li key={l.cle} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{nom}</p>
+                    <p className="text-xs text-gray-500">{fcfa(prixDe(p, l.u))} × {texteQte(l.quantite)}{u ? ` ${u}` : ""} = {fcfa(montantDe(l))}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button className="btn-sec h-8 w-8 p-0" onClick={() => changerQuantite(l.cle, l.quantite - 1)} aria-label="−">−</button>
+                    {fraction ? (
+                      <input type="number" min={0} step="any" inputMode="decimal" aria-label={t("stock.qte")}
+                        className="champ h-8 w-16 px-1 text-center text-sm" defaultValue={l.quantite} key={l.quantite}
+                        onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v)) changerQuantite(l.cle, v); }} />
+                    ) : (
+                      <span className="w-8 text-center">{texteQte(l.quantite)}</span>
+                    )}
+                    <button className="btn-sec h-8 w-8 p-0" onClick={() => changerQuantite(l.cle, l.quantite + 1)} disabled={!tient(p, l.u, 1)} aria-label="+">+</button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
         <div className="flex items-center justify-between border-t pt-3 text-lg font-bold">

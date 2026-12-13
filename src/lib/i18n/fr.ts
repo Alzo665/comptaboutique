@@ -301,6 +301,19 @@ export const fr = {
   "inv.total": "Total",
   "inv.vide": "Aucun produit enregistré.",
   "inv.note": "Valeur d’achat = quantité en stock × prix d’achat. Pour les produits vendus au détail, les unités de gros pleines (sacs, cartons…) sont comptées au prix de gros et le reste au prix de détail.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Vendu aussi en fractions de {u} : ½, ¼, 1,5… ou « pour 100 F »",
+  "stock.fractionnableAide": "À cocher pour le sucre, le riz, l’huile, le lait en poudre… Pas pour les bonbons ou les paquets.",
+  "caisse.pourMontant": "Pour un montant (ex. 100 F)",
+  "caisse.montantClient": "Somme donnée par le client (FCFA)",
+  "caisse.ajouter": "Ajouter",
+  "caisse.servir": "À servir : environ {q} {u}",
+  "caisse.ligneMontant": "Pour {montant} → {q} {u}",
+  "caisse.retirer": "Retirer",
+  "caisse.montantInvalide": "Somme invalide.",
+  "caisse.montantTropPetit": "Somme trop petite pour ce produit.",
+  "err.fractionInterdite": "« {nom} » ne se vend pas en fractions. Cochez « Vendu aussi en fractions » dans le Stock.",
+  "err.virguleInterdite": "Les quantités à virgule (0,5…) sont réservées aux produits vendus en fractions.",
 } as const;
 
 export type Cle = keyof typeof fr;

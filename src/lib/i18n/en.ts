@@ -290,4 +290,17 @@ export const en: Record<Cle, string> = {
   "inv.total": "Total",
   "inv.vide": "No products recorded.",
   "inv.note": "Purchase value = quantity in stock × purchase price. For products sold loose, full bulk units (bags, cartons…) are counted at the bulk price and the rest at the retail price.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Also sold in fractions of {u}: ½, ¼, 1.5… or “for 100 F”",
+  "stock.fractionnableAide": "Tick for sugar, rice, oil, powdered milk… Not for sweets or packets.",
+  "caisse.pourMontant": "For an amount (e.g. 100 F)",
+  "caisse.montantClient": "Amount given by the customer (FCFA)",
+  "caisse.ajouter": "Add",
+  "caisse.servir": "To serve: about {q} {u}",
+  "caisse.ligneMontant": "For {montant} → {q} {u}",
+  "caisse.retirer": "Remove",
+  "caisse.montantInvalide": "Invalid amount.",
+  "caisse.montantTropPetit": "Amount too small for this product.",
+  "err.fractionInterdite": "“{nom}” is not sold in fractions. Tick “Also sold in fractions” in Stock.",
+  "err.virguleInterdite": "Decimal quantities (0.5…) are only for products sold in fractions.",
 };

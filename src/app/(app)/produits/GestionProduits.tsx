@@ -5,12 +5,12 @@ import { enregistrerProduit, reapprovisionner, archiverProduit } from "../../act
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { fcfa } from "@/lib/format";
 import { useT } from "@/components/Langue";
-import { texteStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { estFractionnableParDefaut, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 export type Produit = Conditionnement & {
   id: number; nom: string; categorie: string | null;
   prix_achat: number; prix_vente: number; stock: number; seuil_alerte: number;
-  prix_achat_gros: number | null; prix_vente_gros: number | null;
+  prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean;
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
@@ -94,7 +94,7 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
         <div className="flex flex-wrap justify-end gap-2">
           <Formulaire ref={ref} action={action} className="flex gap-1">
             <input type="hidden" name="id" value={p.id} />
-            <input name="quantite" type="number" min={1} placeholder={t("stock.qte")} className="champ w-16 px-2 py-1 text-sm" required />
+            <input name="quantite" type="number" min={p.fractionnable ? 0.001 : 1} step={p.fractionnable ? "any" : 1} inputMode={p.fractionnable ? "decimal" : "numeric"} placeholder={t("stock.qte")} className="champ w-16 px-2 py-1 text-sm" required />
             {detail && (
               <select name="unite" className="champ w-auto px-1 py-1 text-sm" aria-label={t("stock.uniteReappro")}>
                 <option value="gros">{p.unite_gros}</option>
@@ -122,6 +122,11 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
   const [detail, setDetail] = useState(avaitDetail);
   const [uniteGros, setUniteGros] = useState(produit?.unite_gros ?? "");
   const [unite, setUnite] = useState(produit?.unite ?? "");
+  // « Vendu en fractions » : coché d'office pour kg, litre, mètre… tant que le boutiquier n'y a pas touché
+  const [fraction, setFraction] = useState(produit?.fractionnable ?? false);
+  const [fractionTouchee, setFractionTouchee] = useState(Boolean(produit));
+  const changerUnite = (v: string) => { setUnite(v); if (!fractionTouchee) setFraction(estFractionnableParDefaut(v)); };
+  const pas = fraction ? "any" : 1;
   const gros = uniteGros.trim() || t("stock.exempleGros");
   const det = unite.trim() || t("stock.exempleDetail");
 
@@ -163,11 +168,11 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
         <Fragment key="detail">
           <div>
             <label className="etiquette">{t("stock.uniteGros")}</label>
-            <input name="uniteGros" required maxLength={20} value={uniteGros} onChange={(e) => setUniteGros(e.target.value)} className="champ" placeholder={t("stock.exempleGros")} />
+            <input name="uniteGros" required maxLength={20} list="unites-courantes" value={uniteGros} onChange={(e) => setUniteGros(e.target.value)} className="champ" placeholder={t("stock.exempleGros")} />
           </div>
           <div>
             <label className="etiquette">{t("stock.uniteDetail")}</label>
-            <input name="unite" required maxLength={20} value={unite} onChange={(e) => setUnite(e.target.value)} className="champ" placeholder={t("stock.exempleDetail")} />
+            <input name="unite" required maxLength={20} list="unites-courantes" value={unite} onChange={(e) => changerUnite(e.target.value)} className="champ" placeholder={t("stock.exempleDetail")} />
           </div>
           <div className="sm:col-span-2">
             <label className="etiquette">{t("stock.contenance", { gros, detail: det })}</label>
@@ -191,7 +196,7 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
           </div>
           <div>
             <label className="etiquette">{t("stock.stockDetail", { gros, detail: det })}</label>
-            <input name="stockDetail" type="number" min={0} required defaultValue={initDetail.stockDetail} className="champ" />
+            <input name="stockDetail" type="number" min={0} step={pas} required defaultValue={initDetail.stockDetail} className="champ" />
           </div>
           <div className="sm:col-span-2">
             <label className="etiquette">{t("stock.seuilGros", { gros })}</label>
@@ -212,18 +217,26 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
           </div>
           <div>
             <label className="etiquette">{t("stock.quantite")}</label>
-            <input name="stock" type="number" min={0} required defaultValue={initSimple.stock} className="champ" />
+            <input name="stock" type="number" min={0} step={pas} required defaultValue={initSimple.stock} className="champ" />
           </div>
           <div>
             <label className="etiquette">{t("stock.uniteSimple")}</label>
-            <input name="unite" maxLength={20} defaultValue={produit?.unite ?? ""} className="champ" placeholder={t("stock.exempleUniteSimple")} />
+            <input name="unite" maxLength={20} list="unites-courantes" value={unite} onChange={(e) => changerUnite(e.target.value)} className="champ" placeholder={t("stock.exempleUniteSimple")} />
           </div>
           <div className="sm:col-span-2">
             <label className="etiquette">{t("stock.seuil")}</label>
-            <input name="seuilAlerte" type="number" min={0} required defaultValue={initSimple.seuil} className="champ" />
+            <input name="seuilAlerte" type="number" min={0} step={pas} required defaultValue={initSimple.seuil} className="champ" />
           </div>
         </Fragment>
       )}
+      <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
+        <input type="checkbox" name="fractionnable" checked={fraction} onChange={(e) => { setFraction(e.target.checked); setFractionTouchee(true); }} className="mt-1 h-5 w-5" />
+        <span>
+          <span className="block font-medium">{t("stock.fractionnable", { u: unite.trim() || t("stock.exempleDetail") })}</span>
+          <span className="block text-sm text-gray-600">{t("stock.fractionnableAide")}</span>
+        </span>
+      </label>
+      <datalist id="unites-courantes">{UNITES_COURANTES.map((u) => <option key={u} value={u} />)}</datalist>
       <div className="sm:col-span-2"><Message etat={etat} /></div>
       <div className="flex gap-2 sm:col-span-2">
         <BoutonEnvoi>{t("commun.enregistrer")}</BoutonEnvoi>

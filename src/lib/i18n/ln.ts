@@ -292,4 +292,17 @@ export const ln: Record<Cle, string> = {
   "inv.total": "Nyonso",
   "inv.vide": "Eloko moko te ekomami.",
   "inv.note": "Motuya ya kosomba = motango na stock × ntalo ya kosomba. Mpo na biloko oyo ekoteka na detail, biloko ya gros etondi (saki, katon…) etangami na ntalo ya gros, oyo etikali na ntalo ya detail.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "Ekoteka mpe na biteni ya {u}: ½, ¼, 1,5… to « mpo na 100 F »",
+  "stock.fractionnableAide": "Pona yango mpo na sukali, loso, mafuta, miliki ya putulu… Te mpo na bonbon to paquet.",
+  "caisse.pourMontant": "Na mbongo (ndakisa 100 F)",
+  "caisse.montantClient": "Mbongo oyo mosombi apesi (FCFA)",
+  "caisse.ajouter": "Bakisa",
+  "caisse.servir": "Ya kopesa: pene na {q} {u}",
+  "caisse.ligneMontant": "Mpo na {montant} → {q} {u}",
+  "caisse.retirer": "Longola",
+  "caisse.montantInvalide": "Mbongo ezali malamu te.",
+  "caisse.montantTropPetit": "Mbongo ezali moke mingi mpo na eloko oyo.",
+  "err.fractionInterdite": "« {nom} » ekotekama na biteni te. Pona « Ekoteka mpe na biteni » na Stock.",
+  "err.virguleInterdite": "Mitango ya virgule (0,5…) ezali kaka mpo na biloko oyo ekoteka na biteni.",
 };

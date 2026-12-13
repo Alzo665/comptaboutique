@@ -292,4 +292,17 @@ export const bm: Record<Cle, string> = {
   "inv.total": "Bɛɛ lajɛlen",
   "inv.vide": "Feerefen si ma sɛbɛn.",
   "inv.note": "Sanni sɔngɔ = hakɛ min bɛ stock la × sanni sɔngɔ. Feerefen minnu bɛ feere detayi la, gro falenw (bɔrɔ, karitɔn…) bɛ jate gro sɔngɔ la, a tɔ bɛ jate detayi sɔngɔ la.",
+  // Fractions (½, ¼) et vente au montant
+  "stock.fractionnable": "A bɛ feere fana {u} tilayɔrɔw la: ½, ¼, 1,5… walima « 100 F ta »",
+  "stock.fractionnableAide": "A sugandi sukaro, malo, tulu, nɔnɔ mugu… ye. Bɔnbɔn walima pake tɛ.",
+  "caisse.pourMontant": "Wari hakɛ dɔ la (misali 100 F)",
+  "caisse.montantClient": "Wari min sannikɛla ye di (FCFA)",
+  "caisse.ajouter": "Fara a kan",
+  "caisse.servir": "A di: {q} {u} ɲɔgɔn",
+  "caisse.ligneMontant": "{montant} → {q} {u}",
+  "caisse.retirer": "A bɔ",
+  "caisse.montantInvalide": "Wari hakɛ man ɲi.",
+  "caisse.montantTropPetit": "Wari hakɛ ka dɔgɔ kojugu nin feerefen ye.",
+  "err.fractionInterdite": "« {nom} » tɛ feere tilayɔrɔw la. « A bɛ feere fana tilayɔrɔw la » sugandi Stock kɔnɔ.",
+  "err.virguleInterdite": "Hakɛ minnu bɛ ni wirigili ye (0,5…), olu ye feerefen minnu bɛ feere tilayɔrɔw la, olu dɔrɔn ta ye.",
 };
