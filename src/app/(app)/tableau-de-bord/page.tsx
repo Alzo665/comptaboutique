@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { texteStock, type Conditionnement } from "@/lib/unites";
+import { texteStock, valeurStock, type Conditionnement } from "@/lib/unites";
 import { exigerSession } from "@/lib/session";
 import { fcfa, dateHeure } from "@/lib/format";
 import { obtenirT } from "@/lib/i18n/serveur";
@@ -34,6 +34,11 @@ export default async function TableauDeBord() {
                COUNT(*) FILTER (WHERE echeance < CURRENT_DATE)::int AS en_retard
         FROM dettes WHERE boutique_id = ${b} AND NOT rembourse`,
   ]);
+
+  const stockProduits = await sql<Parameters<typeof valeurStock>[0][]>`
+    SELECT stock, prix_achat, prix_vente, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros
+    FROM produits WHERE boutique_id = ${b} AND actif AND stock > 0`;
+  const marchandise = stockProduits.reduce((a, p) => { const v = valeurStock(p); return { achat: a.achat + v.achat, vente: a.vente + v.vente }; }, { achat: 0, vente: 0 });
 
   const [compte] = await sql`SELECT code_secours IS NULL AS sans_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
 
@@ -71,6 +76,16 @@ export default async function TableauDeBord() {
           <Tuile titre={t("tdb.beneficeNet")} valeur={fcfa(netMois)} accent={netMois >= 0 ? "pos" : "neg"} />
         </div>
       </section>
+
+      {stockProduits.length > 0 && (
+        <Link href="/produits/inventaire" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
+          <p className="font-semibold">{t("valeur.titre")}</p>
+          <div className="flex gap-6 text-sm">
+            <div><p className="text-xs text-gray-500">{t("valeur.achat")}</p><p className="font-bold">{fcfa(marchandise.achat)}</p></div>
+            <div><p className="text-xs text-gray-500">{t("valeur.vente")}</p><p className="font-bold text-marque-700">{fcfa(marchandise.vente)}</p></div>
+          </div>
+        </Link>
+      )}
 
       <Link href="/dettes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
         <div>

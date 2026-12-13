@@ -30,14 +30,14 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <div className="mb-4 flex justify-end"><SelecteurLangue /></div>
+        <div className="pas-imprimer mb-4 flex justify-end"><SelecteurLangue /></div>
         {!abo.actif && (
-          <Link href="/abonnement" className="mb-4 block rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <Link href="/abonnement" className="pas-imprimer mb-4 block rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
             {t("abo.bandeauExpire", { prix: fcfa(PRIX_MENSUEL) })} <span className="font-semibold underline">{t("abo.payer")}</span>
           </Link>
         )}
         {abo.actif && !abo.admin && abo.joursRestants <= 5 && (
-          <Link href="/abonnement" className="mb-4 block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <Link href="/abonnement" className="pas-imprimer mb-4 block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             {t("abo.bandeauBientot", { n: abo.joursRestants })} <span className="font-semibold underline">{t("abo.payer")}</span>
           </Link>
         )}

@@ -40,3 +40,20 @@ export function coutAchat(
   const parDetail = p.prix_achat_gros != null ? p.prix_achat_gros / p.contenance : p.prix_achat;
   return Math.round(parDetail * unitesDeStock(p, quantite, unite));
 }
+
+/**
+ * Valeur de la marchandise en stock :
+ * - achat : ce qu'elle a coûté (pour le détail, prix du sac ÷ contenance) ;
+ * - vente : ce qu'elle rapportera, les unités de gros pleines au prix de gros et le reste au prix de détail.
+ */
+export function valeurStock(p: Conditionnement & {
+  stock: number; prix_achat: number; prix_vente: number; prix_achat_gros: number | null; prix_vente_gros: number | null;
+}): { achat: number; vente: number } {
+  const stock = Math.max(0, p.stock);
+  if (!venteAuDetail(p)) return { achat: stock * p.prix_achat, vente: stock * p.prix_vente };
+  const achat = Math.round(stock * (p.prix_achat_gros != null ? p.prix_achat_gros / p.contenance : p.prix_achat));
+  const pleins = Math.floor(stock / p.contenance);
+  const reste = stock % p.contenance;
+  const vente = pleins * (p.prix_vente_gros ?? p.prix_vente * p.contenance) + reste * p.prix_vente;
+  return { achat, vente };
+}

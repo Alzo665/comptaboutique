@@ -279,6 +279,28 @@ export const fr = {
   "stock.uniteReappro": "Unité",
   "err.unitesDetail": "Indiquez l’unité de gros et l’unité de détail.",
   "err.contenance": "Indiquez combien d’unités de détail il y a dans 1 unité de gros (au moins 2).",
+  // Valeur de la marchandise et inventaire
+  "valeur.titre": "💰 Valeur de votre marchandise",
+  "valeur.produits": "{n} produit(s) en stock",
+  "valeur.achat": "Coût d’achat total",
+  "valeur.achatAide": "Ce que la marchandise en stock vous a coûté",
+  "valeur.vente": "Valeur à la vente",
+  "valeur.venteAide": "Ce qu’elle rapportera une fois tout vendu",
+  "valeur.benefice": "Bénéfice attendu",
+  "valeur.beneficeAide": "Si tout est vendu aux prix prévus",
+  "valeur.voirInventaire": "Voir l’inventaire détaillé →",
+  "inv.titre": "Inventaire de la marchandise",
+  "inv.le": "Établi le {date}",
+  "inv.retour": "← Retour au stock",
+  "inv.imprimer": "Imprimer l’inventaire",
+  "inv.categorie": "Par catégorie",
+  "inv.sansCategorie": "Sans catégorie",
+  "inv.colQuantite": "Quantité",
+  "inv.colValeurAchat": "Valeur d’achat",
+  "inv.colValeurVente": "Valeur à la vente",
+  "inv.total": "Total",
+  "inv.vide": "Aucun produit enregistré.",
+  "inv.note": "Valeur d’achat = quantité en stock × prix d’achat. Pour les produits vendus au détail, les unités de gros pleines (sacs, cartons…) sont comptées au prix de gros et le reste au prix de détail.",
 } as const;
 
 export type Cle = keyof typeof fr;
