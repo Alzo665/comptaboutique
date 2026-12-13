@@ -6,6 +6,8 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { genererCodeSecours, normaliserCodeSecours } from "@/lib/codeSecours";
 import { creerSession, exigerSession } from "@/lib/session";
+import { revalidatePath } from "next/cache";
+import { estDevise } from "@/lib/format";
 
 export type EtatCode = { code?: string; erreur?: string } | undefined;
 import type { EtatForm } from "./auth";
@@ -90,4 +92,14 @@ export async function changerMotDePasse(_: EtatForm, fd: FormData): Promise<Etat
   const hash = await bcrypt.hash(r.data.motDePasse, 10);
   await sql`UPDATE utilisateurs SET mot_de_passe = ${hash} WHERE id = ${s.utilisateurId}`;
   return { ok: "ok.motDePasseModifie" };
+}
+
+/** Monnaie de la boutique : franc CFA ou ouguiya. Les prix déjà saisis ne sont pas convertis. */
+export async function changerDevise(_: EtatForm, fd: FormData): Promise<EtatForm> {
+  const s = await exigerSession();
+  const devise = fd.get("devise");
+  if (!estDevise(devise)) return { erreur: "err.devise" };
+  await sql`UPDATE boutiques SET devise = ${devise} WHERE id = ${s.boutiqueId}`;
+  revalidatePath("/", "layout");
+  return { ok: "ok.deviseChangee" };
 }

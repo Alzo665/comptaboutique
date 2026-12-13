@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { rembourserConsigne } from "../../actions/consignes";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
-import { fcfa } from "@/lib/format";
+import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 
 export type ProduitConsigne = {
@@ -14,6 +14,7 @@ export type ProduitConsigne = {
 
 /** Le client rapporte ses vides : on choisit le produit, le nombre de bouteilles et de casiers, et on rend l'argent. */
 export function RetourVides({ produits }: { produits: ProduitConsigne[] }) {
+  const fcfa = useArgent();
   const t = useT();
   const [etat, action] = useActionState(rembourserConsigne, undefined);
   const [id, setId] = useState(produits[0]?.id ?? 0);

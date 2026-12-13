@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
-import { fcfa, dateCourte } from "@/lib/format";
+import { dateCourte } from "@/lib/format";
+import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { texteStock, valeurStock } from "@/lib/unites";
 import type { Produit } from "../GestionProduits";
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 /** Inventaire : chaque produit avec sa quantité et sa valeur, totaux par catégorie ; imprimable. */
 export default async function PageInventaire() {
+  const fcfa = await obtenirArgent();
   const s = await exigerSession();
   const t = await obtenirT();
   const produits = await sql<Produit[]>`
@@ -41,7 +43,7 @@ export default async function PageInventaire() {
         {produits.length > 0 && <BoutonImprimer libelle={t("inv.imprimer")} />}
       </div>
 
-      <ValeurMarchandise achat={total.achat} vente={total.vente} nb={enStock} t={t} lien={false} />
+      <ValeurMarchandise achat={total.achat} vente={total.vente} nb={enStock} t={t} fcfa={fcfa} lien={false} />
 
       {produits.length === 0 ? (
         <p className="carte text-center text-gray-500">{t("inv.vide")}</p>

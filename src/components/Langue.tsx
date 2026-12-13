@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { changerLangue } from "@/app/actions/langue";
+import { useDevise } from "./Devise";
 import { LANGUES, creerTraducteur, type Dictionnaire, type Langue, type Traduire } from "@/lib/i18n";
 
 const LangueContext = createContext<{ langue: Langue; dico: Partial<Dictionnaire> }>({ langue: "fr", dico: {} });
@@ -20,7 +21,8 @@ export function useLangue(): Langue {
 /** Fonction de traduction pour les composants client. */
 export function useT(): Traduire {
   const { dico } = useContext(LangueContext);
-  return useMemo(() => creerTraducteur(dico), [dico]);
+  const devise = useDevise();
+  return useMemo(() => creerTraducteur(dico, { devise }), [dico, devise]);
 }
 
 /** Menu déroulant des langues. */

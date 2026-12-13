@@ -3,7 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
-import { fcfa, MODES_PAIEMENT } from "@/lib/format";
+import { MODES_PAIEMENT } from "@/lib/format";
+import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
 import { aNiveauMoyen, consigneLigne, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
@@ -24,6 +25,7 @@ type U = Niveau;
 type Ligne = { cle: string; id: number; u: U; quantite: number; montant?: number };
 
 export function Caisse({ produits }: { produits: P[] }) {
+  const fcfa = useArgent();
   const router = useRouter();
   const t = useT();
   const [panier, setPanier] = useState<Ligne[]>([]);

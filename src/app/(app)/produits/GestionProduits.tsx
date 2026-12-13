@@ -3,7 +3,7 @@
 import { Fragment, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { enregistrerProduit, reapprovisionner, archiverProduit } from "../../actions/produits";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
-import { fcfa } from "@/lib/format";
+import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
 import { ChoixImage } from "./ChoixImage";
@@ -18,6 +18,7 @@ export type Produit = Conditionnement & {
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
+  const fcfa = useArgent();
   const [edition, setEdition] = useState<Produit | "nouveau" | null>(null);
   const [recherche, setRecherche] = useState("");
   const t = useT();
@@ -67,6 +68,7 @@ export function GestionProduits({ produits, valeurStock }: { produits: Produit[]
 }
 
 function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
+  const fcfa = useArgent();
   const [etat, action] = useActionState(reapprovisionner, undefined);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (etat?.ok) ref.current?.reset(); }, [etat]);

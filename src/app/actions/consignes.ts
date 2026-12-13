@@ -6,7 +6,7 @@ import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
-import { fcfa } from "@/lib/format";
+import { obtenirArgent } from "@/lib/devise";
 
 const schemaRetour = z.object({
   produitId: z.coerce.number().int().positive("err.produitIntrouvable"),
@@ -40,6 +40,6 @@ export async function rembourserConsigne(_: EtatForm, fd: FormData): Promise<Eta
     await tx`INSERT INTO consignes (boutique_id, produit_id, nom_produit, client, type, bouteilles, casiers, montant)
              VALUES (${s.boutiqueId}, ${p.id}, ${p.nom}, ${client || null}, 'remboursee', ${bouteilles}, ${casiers}, ${montant})`;
     revalidatePath("/consignes");
-    return { ok: "ok.consigneRemboursee", vars: { montant: fcfa(montant) } } as EtatForm;
+    return { ok: "ok.consigneRemboursee", vars: { montant: (await obtenirArgent())(montant) } } as EtatForm;
   });
 }

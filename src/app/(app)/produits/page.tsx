@@ -4,6 +4,7 @@ import { exigerSession } from "@/lib/session";
 import { valeurStock } from "@/lib/unites";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { ValeurMarchandise } from "@/components/ValeurMarchandise";
+import { obtenirArgent } from "@/lib/devise";
 import { GestionProduits, type Produit } from "./GestionProduits";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function PageProduits() {
           <span className="text-sm font-medium text-marque-700">{t("consigne.voir")} →</span>
         </Link>
       )}
-      {produits.length > 0 && <ValeurMarchandise achat={total.achat} vente={total.vente} nb={produits.filter((p) => p.stock > 0).length} t={t} />}
+      {produits.length > 0 && <ValeurMarchandise achat={total.achat} vente={total.vente} nb={produits.filter((p) => p.stock > 0).length} t={t} fcfa={await obtenirArgent()} />}
     </div>
   );
 }

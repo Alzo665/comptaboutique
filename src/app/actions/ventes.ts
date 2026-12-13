@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
+import { obtenirArgent } from "@/lib/devise";
 import { aNiveauMoyen, consigneLigne, coutAchat, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 type ProduitVente = Conditionnement & {
@@ -41,6 +42,7 @@ class ErreurVente extends Error {
 export async function enregistrerVente(donnees: unknown): Promise<ResultatVente> {
   const s = await exigerSession();
   if (await abonnementBloque(s)) return { ok: false, erreur: "err.abonnementExpire" };
+  const argent = await obtenirArgent();
   const r = schemaVente.safeParse(donnees);
   if (!r.success) return { ok: false, erreur: r.error.issues[0].message };
   const { lignes, modePaiement, client } = r.data;
@@ -121,7 +123,7 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
       }
       if (modePaiement === "credit") {
         const articles = details.map((d) => `${d.nom} × ${texteQte(d.q)}`).join(", ");
-        const texteConsigne = totalConsigne > 0 ? ` + consigne ${totalConsigne} F` : "";
+        const texteConsigne = totalConsigne > 0 ? ` + consigne ${argent(totalConsigne)}` : "";
         await tx`INSERT INTO dettes (boutique_id, type, personne, montant, description, vente_id)
                  VALUES (${s.boutiqueId}, 'client', ${client!}, ${total + totalConsigne}, ${`N°${v.id} : ${articles}${texteConsigne}`}, ${v.id})`;
       }

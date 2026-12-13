@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { fcfa } from "@/lib/format";
 import type { Traduire } from "@/lib/i18n";
 
 /** Résumé de la valeur du stock : coût d'achat, valeur à la vente, bénéfice attendu. */
-export function ValeurMarchandise({ achat, vente, nb, t, lien = true }: { achat: number; vente: number; nb: number; t: Traduire; lien?: boolean }) {
+export function ValeurMarchandise({ achat, vente, nb, t, fcfa, lien = true }: {
+  achat: number; vente: number; nb: number; t: Traduire; fcfa: (n: number) => string; lien?: boolean;
+}) {
   const benefice = vente - achat;
   return (
     <section className="carte space-y-3 border-marque-200">

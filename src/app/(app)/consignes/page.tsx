@@ -2,12 +2,14 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { obtenirT } from "@/lib/i18n/serveur";
-import { dateHeure, fcfa } from "@/lib/format";
+import { dateHeure } from "@/lib/format";
+import { obtenirArgent } from "@/lib/devise";
 import { RetourVides, type ProduitConsigne } from "./RetourVides";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageConsignes() {
+  const fcfa = await obtenirArgent();
   const s = await exigerSession();
   const t = await obtenirT();
   const [produits, mouvements] = await Promise.all([

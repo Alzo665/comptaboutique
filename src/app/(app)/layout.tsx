@@ -6,6 +6,8 @@ import { SelecteurLangue } from "@/components/Langue";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { etatAbonnement, PRIX_MENSUEL } from "@/lib/abonnement";
 import { fcfa } from "@/lib/format";
+import { DeviseProvider } from "@/components/Devise";
+import { obtenirDevise } from "@/lib/devise";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const s = await exigerSession();
@@ -41,7 +43,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
             {t("abo.bandeauBientot", { n: abo.joursRestants })} <span className="font-semibold underline">{t("abo.payer")}</span>
           </Link>
         )}
-        {children}
+        <DeviseProvider devise={await obtenirDevise()}>{children}</DeviseProvider>
       </main>
     </div>
   );

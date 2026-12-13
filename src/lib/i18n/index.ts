@@ -27,10 +27,10 @@ export function estLangue(v: unknown): v is Langue {
 export type Traduire = (cle: Cle | string, vars?: Record<string, string | number>) => string;
 
 /** Traduit une clé ; repli sur le français, puis sur la clé elle-même (ex. message déjà rédigé). */
-export function creerTraducteur(dico: Partial<Dictionnaire>): Traduire {
+export function creerTraducteur(dico: Partial<Dictionnaire>, defauts: Record<string, string | number> = {}): Traduire {
   return (cle, vars) => {
     let texte: string = (dico as Record<string, string>)[cle] ?? (fr as Record<string, string>)[cle] ?? cle;
-    if (vars) for (const [k, v] of Object.entries(vars)) texte = texte.replaceAll(`{${k}}`, String(v));
+    for (const [k, v] of Object.entries({ ...defauts, ...vars })) texte = texte.replaceAll(`{${k}}`, String(v));
     return texte;
   };
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { creerSession, supprimerSession } from "@/lib/session";
+import { DEVISES } from "@/lib/format";
 
 /** erreur / ok contiennent une clé de traduction (voir src/lib/i18n/fr.ts). */
 export type EtatForm = { erreur?: string; ok?: string; vars?: Record<string, string | number> } | undefined;
@@ -14,6 +15,7 @@ const tel = (v: string) => v.replace(/[\s.-]/g, "");
 const schemaInscription = z.object({
   boutique: z.string().trim().min(2, "err.boutiqueCourt"),
   ville: z.string().trim().optional(),
+  devise: z.enum(DEVISES).default("FCFA"),
   nom: z.string().trim().min(2, "err.nomCourt"),
   telephone: z.string().trim().min(8, "err.telephone"),
   motDePasse: z.string().min(6, "err.motDePasseCourt"),
@@ -30,7 +32,7 @@ export async function inscrire(_: EtatForm, fd: FormData): Promise<EtatForm> {
 
   const hash = await bcrypt.hash(d.motDePasse, 10);
   const [u] = await sql.begin(async (tx) => {
-    const [b] = await tx`INSERT INTO boutiques (nom, ville) VALUES (${d.boutique}, ${d.ville || null}) RETURNING id`;
+    const [b] = await tx`INSERT INTO boutiques (nom, ville, devise) VALUES (${d.boutique}, ${d.ville || null}, ${d.devise}) RETURNING id`;
     return tx`INSERT INTO utilisateurs (boutique_id, nom, telephone, mot_de_passe)
               VALUES (${b.id}, ${d.nom}, ${telephone}, ${hash}) RETURNING id, boutique_id`;
   });

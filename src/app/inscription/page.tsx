@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DEVISES } from "@/lib/format";
 import { useActionState } from "react";
 import { inscrire } from "../actions/auth";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
@@ -22,6 +23,12 @@ export default function Inscription() {
         <div>
           <label className="etiquette" htmlFor="ville">{t("inscription.ville")}</label>
           <input id="ville" name="ville" className="champ" placeholder="Dakar" />
+        </div>
+        <div>
+          <label className="etiquette" htmlFor="devise">{t("devise.titre")}</label>
+          <select id="devise" name="devise" className="champ" defaultValue="FCFA">
+            {DEVISES.map((d) => <option key={d} value={d}>{t(`devise.${d}`)}</option>)}
+          </select>
         </div>
         <div>
           <label className="etiquette" htmlFor="nom">{t("inscription.votreNom")}</label>

@@ -1,12 +1,14 @@
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
-import { fcfa, dateHeure } from "@/lib/format";
+import { dateHeure } from "@/lib/format";
+import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { Caisse, type ProduitCaisse } from "./Caisse";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageVentes() {
+  const fcfa = await obtenirArgent();
   const s = await exigerSession();
   const t = await obtenirT();
   const [produits, ventes] = await Promise.all([

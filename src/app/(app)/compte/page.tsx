@@ -6,6 +6,7 @@ import { etatAbonnement } from "@/lib/abonnement";
 import { dateCourte } from "@/lib/format";
 import { ChangerMotDePasse } from "./ChangerMotDePasse";
 import { CodeSecours } from "./CodeSecours";
+import { ChoixDevise } from "./ChoixDevise";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,11 @@ export default async function Compte({
         </div>
         <span className="text-gray-400">›</span>
       </Link>
+
+      <section className="carte space-y-3">
+        <h2 className="text-lg font-semibold">💵 {t("devise.titre")}</h2>
+        <ChoixDevise />
+      </section>
 
       <section className="carte space-y-3">
         <h2 className="text-lg font-semibold">{t("compte.codeTitre")}</h2>

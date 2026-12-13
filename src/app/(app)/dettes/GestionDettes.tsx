@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { ajouterDette, basculerRemboursement, supprimerDette } from "../../actions/dettes";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
-import { fcfa, dateCourte } from "@/lib/format";
+import { dateCourte } from "@/lib/format";
+import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 
 export type Dette = {
@@ -23,6 +24,7 @@ type Onglet = "client" | "fournisseur";
 type Statut = "en_cours" | "rembourse";
 
 export function GestionDettes({ dettes }: { dettes: Dette[] }) {
+  const fcfa = useArgent();
   const [onglet, setOnglet] = useState<Onglet>("client");
   const [statut, setStatut] = useState<Statut>("en_cours");
   const [recherche, setRecherche] = useState("");

@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { COOKIE_LANGUE, creerTraducteur, estLangue, type Dictionnaire, type Langue } from "./index";
 import { fr } from "./fr";
+import { obtenirDevise } from "@/lib/devise";
 import { ff } from "./ff";
 import { wo } from "./wo";
 import { bm } from "./bm";
@@ -26,5 +27,6 @@ export async function lireLangue(): Promise<Langue> {
 
 /** Fonction de traduction pour les composants serveur et les actions. */
 export async function obtenirT() {
-  return creerTraducteur(dictionnaire(await lireLangue()));
+  // {devise} est remplacé partout par la monnaie de la boutique (FCFA ou MRU)
+  return creerTraducteur(dictionnaire(await lireLangue()), { devise: await obtenirDevise() });
 }

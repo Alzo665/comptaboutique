@@ -2,12 +2,14 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { texteStock, valeurStock, type Conditionnement } from "@/lib/unites";
 import { exigerSession } from "@/lib/session";
-import { fcfa, dateHeure } from "@/lib/format";
+import { dateHeure } from "@/lib/format";
+import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
 
 export const dynamic = "force-dynamic";
 
 export default async function TableauDeBord() {
+  const fcfa = await obtenirArgent();
   const s = await exigerSession();
   const t = await obtenirT();
   const b = s.boutiqueId;
