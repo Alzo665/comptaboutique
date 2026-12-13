@@ -140,3 +140,24 @@ ALTER TABLE lignes_vente ADD COLUMN IF NOT EXISTS montant INTEGER;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS unite_moyen TEXT;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS contenance_moyen INTEGER;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS prix_vente_moyen INTEGER;
+
+-- Consignes (bouteilles en verre, casiers) : l'argent de consigne n'est pas une vente.
+-- produits.consigne = consigne d'1 unité de détail (bouteille) ; consigne_gros = consigne du contenant de gros vide (casier).
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS consigne INTEGER;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS consigne_gros INTEGER;
+ALTER TABLE ventes ADD COLUMN IF NOT EXISTS consigne INTEGER NOT NULL DEFAULT 0;
+-- Mouvements : 'encaissee' (le client laisse l'argent, emporte les bouteilles) ou 'remboursee' (il rapporte les vides)
+CREATE TABLE IF NOT EXISTS consignes (
+  id           SERIAL PRIMARY KEY,
+  boutique_id  INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  produit_id   INTEGER REFERENCES produits(id) ON DELETE SET NULL,
+  nom_produit  TEXT NOT NULL,
+  vente_id     INTEGER REFERENCES ventes(id) ON DELETE SET NULL,
+  client       TEXT,
+  type         TEXT NOT NULL CHECK (type IN ('encaissee', 'remboursee')),
+  bouteilles   INTEGER NOT NULL DEFAULT 0,
+  casiers      INTEGER NOT NULL DEFAULT 0,
+  montant      INTEGER NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS consignes_boutique_idx ON consignes(boutique_id, created_at);

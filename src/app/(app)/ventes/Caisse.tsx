@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { enregistrerVente } from "../../actions/ventes";
 import { fcfa, MODES_PAIEMENT } from "@/lib/format";
 import { useT } from "@/components/Langue";
-import { aNiveauMoyen, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
+import { aNiveauMoyen, consigneLigne, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 export type ProduitCaisse = Conditionnement & {
   id: number; nom: string; prix_vente: number; stock: number; prix_vente_gros: number | null; fractionnable: boolean;
-  prix_vente_moyen: number | null;
+  prix_vente_moyen: number | null; consigne: number | null; consigne_gros: number | null;
 };
 type P = ProduitCaisse;
 type U = Niveau;
@@ -31,6 +31,8 @@ export function Caisse({ produits }: { produits: P[] }) {
   const [recu, setRecu] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [saisieMontant, setSaisieMontant] = useState<{ id: number; valeur: string } | null>(null);
+  // Lignes dont le client a rapporté les vides (pas de consigne à payer)
+  const [vides, setVides] = useState<Record<string, boolean>>({});
   const [enCours, demarrer] = useTransition();
 
   const parId = useMemo(() => new Map(produits.map((p) => [p.id, p])), [produits]);
@@ -45,6 +47,9 @@ export function Caisse({ produits }: { produits: P[] }) {
   const montantDe = (l: Ligne) => (l.montant ?? Math.round(prixDe(parId.get(l.id)!, l.u) * l.quantite));
   const lignes = panier.filter((l) => parId.has(l.id));
   const total = lignes.reduce((s, l) => s + montantDe(l), 0);
+  /** Consigne de la ligne (bouteilles + casiers), qu'elle soit due ou non. */
+  const consigneDe = (l: Ligne) => (l.montant != null ? { bouteilles: 0, casiers: 0, montant: 0 } : consigneLigne(parId.get(l.id)!, l.quantite, l.u));
+  const totalConsigne = lignes.reduce((s, l) => s + (vides[l.cle] ? 0 : consigneDe(l).montant), 0);
 
   /** Unités de stock prises dans le panier pour ce produit (sacs convertis en kg), en excluant éventuellement une ligne. */
   const pris = (p: P, liste: Ligne[] = panier, sauf?: string) =>
@@ -52,6 +57,8 @@ export function Caisse({ produits }: { produits: P[] }) {
   const tient = (p: P, u: U, q: number, liste: Ligne[] = panier, sauf?: string) => pris(p, liste, sauf) + unitesDeStock(p, q, u) <= r3(p.stock) + 1e-9;
 
   const nomUnite = (p: P, u: U) => nomNiveau(p, u);
+  const texteVides = (b: number, c: number) =>
+    [b > 0 ? t("consigne.nBouteilles", { n: b }) : "", c > 0 ? t("consigne.nCasiers", { n: c }) : ""].filter(Boolean).join(" + ");
   const reinit = () => { setRecu(null); setErreur(null); };
 
   /** Ajoute une quantité (1, ½, ¼) à la ligne « produit + unité » sans montant. */
@@ -99,13 +106,15 @@ export function Caisse({ produits }: { produits: P[] }) {
       const r = await enregistrerVente({
         lignes: lignes.map((l) => (l.montant != null
           ? { produitId: l.id, quantite: quantiteDe(l), unite: l.u, montant: l.montant }
-          : { produitId: l.id, quantite: l.quantite, unite: l.u })),
+          : { produitId: l.id, quantite: l.quantite, unite: l.u, videsRapportes: Boolean(vides[l.cle]) })),
         modePaiement: mode,
         client: client || undefined,
       });
       if (r.ok) {
-        setRecu(t("caisse.recu", { id: r.venteId, total: fcfa(r.total) }) + (mode === "credit" ? t("caisse.ajouteeDettes") : ""));
-        setPanier([]); setClient("");
+        setRecu(t("caisse.recu", { id: r.venteId, total: fcfa(r.total) })
+          + (r.consigne > 0 ? " " + t("consigne.recu", { montant: fcfa(r.consigne), total: fcfa(r.total + r.consigne) }) : "")
+          + (mode === "credit" ? t("caisse.ajouteeDettes") : ""));
+        setPanier([]); setClient(""); setVides({});
         router.refresh();
       } else {
         setErreur(t(r.erreur, r.vars));
@@ -214,8 +223,10 @@ export function Caisse({ produits }: { produits: P[] }) {
                 );
               }
               const fraction = p.fractionnable && l.u === "detail";
+              const cons = consigneDe(l);
               return (
-                <li key={l.cle} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <li key={l.cle} className="py-2 text-sm">
+                <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{nom}</p>
                     <p className="text-xs text-gray-500">{fcfa(prixDe(p, l.u))} × {texteQte(l.quantite)}{u ? ` ${u}` : ""} = {fcfa(montantDe(l))}</p>
@@ -231,14 +242,35 @@ export function Caisse({ produits }: { produits: P[] }) {
                     )}
                     <button className="btn-sec h-8 w-8 p-0" onClick={() => changerQuantite(l.cle, l.quantite + 1)} disabled={!tient(p, l.u, 1)} aria-label="+">+</button>
                   </div>
+                </div>
+                {cons.montant > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">
+                    <span className={vides[l.cle] ? "line-through opacity-60" : ""}>
+                      🍾 {t("consigne.ligne", { montant: fcfa(cons.montant), detail: texteVides(cons.bouteilles, cons.casiers) })}
+                    </span>
+                    <label className="flex items-center gap-1 font-medium">
+                      <input type="checkbox" className="h-4 w-4" checked={Boolean(vides[l.cle])}
+                        onChange={(e) => { reinit(); setVides((v) => ({ ...v, [l.cle]: e.target.checked })); }} />
+                      {t("consigne.videsRapportes")}
+                    </label>
+                  </div>
+                )}
                 </li>
               );
             })}
           </ul>
         )}
-        <div className="flex items-center justify-between border-t pt-3 text-lg font-bold">
-          <span>{t("commun.total")}</span><span>{fcfa(total)}</span>
-        </div>
+        {totalConsigne > 0 ? (
+          <div className="space-y-1 border-t pt-3">
+            <div className="flex items-center justify-between text-sm"><span>{t("consigne.articles")}</span><span>{fcfa(total)}</span></div>
+            <div className="flex items-center justify-between text-sm text-amber-900"><span>{t("consigne.titre")}</span><span>+ {fcfa(totalConsigne)}</span></div>
+            <div className="flex items-center justify-between text-lg font-bold" data-total-a-payer><span>{t("consigne.aPayer")}</span><span>{fcfa(total + totalConsigne)}</span></div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between border-t pt-3 text-lg font-bold">
+            <span>{t("commun.total")}</span><span>{fcfa(total)}</span>
+          </div>
+        )}
         <div>
           <label className="etiquette">{t("commun.paiement")}</label>
           <select className="champ" value={mode} onChange={(e) => setMode(e.target.value)}>

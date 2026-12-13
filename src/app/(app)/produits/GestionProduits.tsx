@@ -11,6 +11,7 @@ export type Produit = Conditionnement & {
   id: number; nom: string; categorie: string | null;
   prix_achat: number; prix_vente: number; stock: number; seuil_alerte: number;
   prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean; prix_vente_moyen: number | null;
+  consigne: number | null; consigne_gros: number | null;
 };
 
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
@@ -133,6 +134,7 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
   const [fractionTouchee, setFractionTouchee] = useState(Boolean(produit));
   const changerUnite = (v: string) => { setUnite(v); if (!fractionTouchee) setFraction(estFractionnableParDefaut(v)); };
   const pas = fraction ? "any" : 1;
+  const [aConsigne, setAConsigne] = useState(Boolean(produit?.consigne || produit?.consigne_gros));
   const avaitMoyen = produit ? aNiveauMoyen(produit) : false;
   const [moyen, setMoyen] = useState(avaitMoyen);
   const [uniteMoyen, setUniteMoyen] = useState(produit?.unite_moyen ?? "");
@@ -288,6 +290,27 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
           <span className="block text-sm text-gray-600">{t("stock.fractionnableAide")}</span>
         </span>
       </label>
+      <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
+        <input type="checkbox" name="aConsigne" checked={aConsigne} onChange={(e) => setAConsigne(e.target.checked)} className="mt-1 h-5 w-5" />
+        <span>
+          <span className="block font-medium">{t("consigne.produit")}</span>
+          <span className="block text-sm text-gray-600">{t("consigne.produitAide")}</span>
+        </span>
+      </label>
+      {aConsigne && (
+        <Fragment key="consigne">
+          <div>
+            <label className="etiquette">{t("consigne.parUnite", { u: det })}</label>
+            <input name="consigne" type="number" min={0} step={1} inputMode="numeric" defaultValue={produit?.consigne ?? ""} placeholder="100" className="champ" />
+          </div>
+          {detail && (
+            <div>
+              <label className="etiquette">{t("consigne.parGros", { u: gros })}</label>
+              <input name="consigneGros" type="number" min={0} step={1} inputMode="numeric" defaultValue={produit?.consigne_gros ?? ""} placeholder="1000" className="champ" />
+            </div>
+          )}
+        </Fragment>
+      )}
       <datalist id="unites-courantes">{UNITES_COURANTES.map((u) => <option key={u} value={u} />)}</datalist>
       <div className="sm:col-span-2"><Message etat={etat} /></div>
       <div className="flex gap-2 sm:col-span-2">

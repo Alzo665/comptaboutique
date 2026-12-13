@@ -118,3 +118,19 @@ export function valeurStock(p: Conditionnement & {
   vente = Math.round(vente + reste * p.prix_vente);
   return { achat, vente };
 }
+
+/**
+ * Consigne due pour une ligne de vente : chaque unité de détail (bouteille) a sa consigne,
+ * et chaque unité de gros vendue (casier) ajoute la consigne du casier vide.
+ * Rien si le client rapporte ses vides, ou pour un produit vendu en fractions (litre au détail).
+ */
+export function consigneLigne(
+  p: Conditionnement & { consigne: number | null; consigne_gros: number | null },
+  quantite: number, unite: Niveau,
+): { bouteilles: number; casiers: number; montant: number } {
+  const bouteilles = Number.isInteger(quantite) ? Math.round(quantite * facteur(p, unite)) : 0;
+  const casiers = unite === "gros" && venteAuDetail(p) && Number.isInteger(quantite) ? quantite : 0;
+  const b = (p.consigne ?? 0) > 0 ? bouteilles : 0;
+  const c = (p.consigne_gros ?? 0) > 0 ? casiers : 0;
+  return { bouteilles: b, casiers: c, montant: b * (p.consigne ?? 0) + c * (p.consigne_gros ?? 0) };
+}

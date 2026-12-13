@@ -9,6 +9,9 @@ import type { EtatForm } from "./auth";
 import { aNiveauMoyen, facteur, nomNiveau, r3, texteQte, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 const entier = z.coerce.number().int("err.entier").min(0, "err.negatif").max(1_000_000_000, "err.quantite");
+/** Montant facultatif : champ vide = 0. */
+const entierFacultatif = z.preprocess((x) => (x === "" || x == null ? 0 : x),
+  z.coerce.number().int("err.entier").min(0, "err.negatif").max(1_000_000, "err.quantite"));
 
 /** Quantité pouvant avoir une virgule (0,5 kg) ; arrondie à 3 décimales. */
 const quantiteDec = z.coerce.number("err.quantite").min(0, "err.negatif").max(1_000_000_000, "err.quantite").transform(r3);
@@ -54,6 +57,11 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
   if (!nom.success) return { erreur: nom.error.issues[0].message };
   const categorie = String(brut.categorie ?? "").trim().slice(0, 80) || null;
   const fractionnable = fd.get("fractionnable") === "on";
+  // Consigne (bouteilles en verre, casiers) : facultative, 0 ou vide = pas de consigne
+  const consigneOk = z.object({ consigne: entierFacultatif, consigneGros: entierFacultatif }).safeParse(brut);
+  if (!consigneOk.success) return { erreur: consigneOk.error.issues[0].message };
+  const consigne = fd.get("aConsigne") === "on" ? consigneOk.data.consigne || null : null;
+  const consigneGros = fd.get("aConsigne") === "on" && fd.get("detail") === "on" ? consigneOk.data.consigneGros || null : null;
 
   let v: { unite: string; uniteGros: string | null; contenance: number | null; prixAchat: number; prixVente: number;
     prixAchatGros: number | null; prixVenteGros: number | null; stock: number; seuil: number;
@@ -97,15 +105,17 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
         prix_achat = ${v.prixAchat}, prix_vente = ${v.prixVente},
         prix_achat_gros = ${v.prixAchatGros}, prix_vente_gros = ${v.prixVenteGros},
         stock = ${v.stock}, seuil_alerte = ${v.seuil}, fractionnable = ${fractionnable},
-        unite_moyen = ${v.uniteMoyen}, contenance_moyen = ${v.contenanceMoyen}, prix_vente_moyen = ${v.prixVenteMoyen}
+        unite_moyen = ${v.uniteMoyen}, contenance_moyen = ${v.contenanceMoyen}, prix_vente_moyen = ${v.prixVenteMoyen},
+        consigne = ${consigne}, consigne_gros = ${consigneGros}
       WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   } else {
     await sql`
       INSERT INTO produits (boutique_id, nom, categorie, unite, unite_gros, contenance, prix_achat, prix_vente,
-        prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable, unite_moyen, contenance_moyen, prix_vente_moyen)
+        prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable, unite_moyen, contenance_moyen, prix_vente_moyen,
+        consigne, consigne_gros)
       VALUES (${s.boutiqueId}, ${nom.data}, ${categorie}, ${v.unite}, ${v.uniteGros}, ${v.contenance}, ${v.prixAchat},
         ${v.prixVente}, ${v.prixAchatGros}, ${v.prixVenteGros}, ${v.stock}, ${v.seuil}, ${fractionnable},
-        ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen})`;
+        ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen}, ${consigne}, ${consigneGros})`;
   }
   revalidatePath("/produits");
   revalidatePath("/ventes");

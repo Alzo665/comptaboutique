@@ -12,9 +12,9 @@ export default async function PageVentes() {
   const [produits, ventes] = await Promise.all([
     sql<ProduitCaisse[]>`
       SELECT id, nom, prix_vente, stock, unite, unite_gros, contenance, prix_vente_gros, fractionnable,
-             unite_moyen, contenance_moyen, prix_vente_moyen FROM produits
+             unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros FROM produits
       WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`,
-    sql`SELECT v.id, v.total, v.mode_paiement, v.client, v.created_at,
+    sql`SELECT v.id, v.total, v.consigne, v.mode_paiement, v.client, v.created_at,
                string_agg(lv.nom_produit || ' × ' || replace(rtrim(rtrim(lv.quantite::text, '0'), '.'), '.', ',')
                           || COALESCE(' (' || lv.montant || ' F)', ''), ', ') AS articles
         FROM ventes v LEFT JOIN lignes_vente lv ON lv.vente_id = v.id
@@ -42,7 +42,7 @@ export default async function PageVentes() {
                   <td className="max-w-xs truncate" title={v.articles}>{v.articles}</td>
                   <td>{v.client || "—"}</td>
                   <td>{t(`paiement.${v.mode_paiement}`)}</td>
-                  <td className="whitespace-nowrap text-right font-medium">{fcfa(v.total)}</td>
+                  <td className="whitespace-nowrap text-right font-medium">{fcfa(v.total)}{v.consigne > 0 && <span className="block text-xs font-normal text-gray-500">+ {t("consigne.courte")} {fcfa(v.consigne)}</span>}</td>
                 </tr>
               ))}
             </tbody>

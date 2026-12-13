@@ -12,6 +12,11 @@ export default async function TableauDeBord() {
   const t = await obtenirT();
   const b = s.boutiqueId;
 
+  const [consig] = await sql`SELECT COALESCE(SUM(CASE WHEN type = 'encaissee' THEN montant ELSE -montant END), 0)::int AS argent,
+               COALESCE(SUM(CASE WHEN type = 'encaissee' THEN bouteilles ELSE -bouteilles END), 0)::int AS bouteilles,
+               COALESCE(SUM(CASE WHEN type = 'encaissee' THEN casiers ELSE -casiers END), 0)::int AS casiers,
+               COUNT(*)::int AS nb
+        FROM consignes WHERE boutique_id = ${b}`;
   const [[jour], [mois], [depJour], [depMois], ruptures, dernieres, top, [dettes]] = await Promise.all([
     sql`SELECT COALESCE(SUM(total),0)::int AS ca, COALESCE(SUM(benefice),0)::int AS benef, COUNT(*)::int AS nb
         FROM ventes WHERE boutique_id = ${b} AND created_at >= date_trunc('day', now())`,
@@ -84,6 +89,16 @@ export default async function TableauDeBord() {
           <div className="flex gap-6 text-sm">
             <div><p className="text-xs text-gray-500">{t("valeur.achat")}</p><p className="font-bold">{fcfa(marchandise.achat)}</p></div>
             <div><p className="text-xs text-gray-500">{t("valeur.vente")}</p><p className="font-bold text-marque-700">{fcfa(marchandise.vente)}</p></div>
+          </div>
+        </Link>
+      )}
+
+      {consig.nb > 0 && (
+        <Link href="/consignes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
+          <p className="font-semibold">🍾 {t("consigne.titrePage")}</p>
+          <div className="flex gap-6 text-sm">
+            <div><p className="text-xs text-gray-500">{t("consigne.argentGarde")}</p><p className="font-bold text-amber-800">{fcfa(consig.argent)}</p></div>
+            <div><p className="text-xs text-gray-500">{t("consigne.videsDehors")}</p><p className="font-bold">{consig.bouteilles} / {consig.casiers}</p></div>
           </div>
         </Link>
       )}
