@@ -44,7 +44,7 @@ export function texteQte(x: number): string {
 /** Unités usuelles proposées dans les champs (le boutiquier peut en écrire d'autres). */
 export const UNITES_COURANTES = [
   "kg", "g", "litre", "cl", "mètre", "sac", "demi-sac", "carton", "paquet", "sachet", "pot", "boîte", "bouteille",
-  "bidon", "pièce", "bonbon", "morceau", "douzaine", "tas", "botte", "rouleau", "plaquette", "barre", "tablette", "cigarette",
+  "bidon", "casier", "pack", "canette", "fût", "verre", "pièce", "bonbon", "morceau", "douzaine", "tas", "botte", "rouleau", "plaquette", "barre", "tablette", "cigarette",
 ];
 /** Unités pour lesquelles on vend naturellement des fractions (½ kg, ¼ litre, pour 100 F). */
 export const UNITES_FRACTIONNABLES = ["kg", "g", "litre", "l", "cl", "mètre", "m", "metre", "kilo"];
