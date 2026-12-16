@@ -4,6 +4,8 @@ import { estAdmin, PRIX_MENSUEL } from "@/lib/abonnement";
 import { sql } from "@/lib/db";
 import { dateCourte, fcfa } from "@/lib/format";
 import { exigerSession } from "@/lib/session";
+import { Ban, Banknote, CircleCheck, MapPin, Phone, Search, ShieldCheck, Store, Receipt } from "lucide-react";
+import { EnTetePage, Stat, Vide } from "@/components/Page";
 
 export const dynamic = "force-dynamic";
 
@@ -31,47 +33,61 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const maintenant = Date.now();
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">🛠️ Administration des abonnements</h1>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="carte"><p className="text-xs text-gray-500">Boutiques</p><p className="text-xl font-bold">{stats.total}</p></div>
-        <div className="carte"><p className="text-xs text-gray-500">Actives</p><p className="text-xl font-bold text-marque-700">{stats.actives}</p></div>
-        <div className="carte"><p className="text-xs text-gray-500">Encaissé ce mois</p><p className="text-xl font-bold">{fcfa(stats.encaisse_mois)}</p></div>
+    <div className="space-y-8">
+      <EnTetePage surtitre={<span className="inline-flex items-center gap-1.5 text-marque-700"><ShieldCheck size={13} aria-hidden />Admin</span>} titre="Administration des abonnements" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <Stat libelle="Boutiques" valeur={<span className="font-mono">{stats.total}</span>} icone={Store} />
+        <Stat libelle="Actives" valeur={<span className="font-mono">{stats.actives}</span>} icone={CircleCheck} teinte="marque" ton="pos" />
+        <Stat libelle="Encaissé ce mois" valeur={fcfa(stats.encaisse_mois)} icone={Banknote} teinte="or" className="col-span-2 lg:col-span-1" />
       </div>
 
       <form className="flex gap-2">
-        <input name="q" defaultValue={q} className="champ" placeholder="Rechercher une boutique, un nom, un téléphone…" />
+        <div className="relative flex-1">
+          <Search size={17} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-encre-400" aria-hidden />
+          <input name="q" defaultValue={q} className="champ ps-10" placeholder="Rechercher une boutique, un nom, un téléphone…" />
+        </div>
         <button className="btn-sec">Chercher</button>
       </form>
 
-      <ul className="space-y-2">
-        {boutiques.map((b) => {
-          const fin = b.abonnement_fin ? new Date(b.abonnement_fin) : null;
-          const actif = fin !== null && fin.getTime() > maintenant;
-          return (
-            <li key={b.id} className="carte flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-semibold">{b.nom} <span className="text-xs font-normal text-gray-400">#{b.id}{b.ville ? ` · ${b.ville}` : ""}</span></p>
-                <p className="text-sm text-gray-600">{b.proprietaire} · {b.telephone} · {b.nb_ventes} vente(s)</p>
-                <p className={`text-xs font-semibold ${actif ? "text-marque-700" : "text-red-600"}`}>
-                  {fin ? (actif ? `✅ Actif jusqu'au ${dateCourte(fin)}` : `⛔ Expiré depuis le ${dateCourte(fin)}`) : "⛔ Aucun abonnement"}
-                  <span className="font-normal text-gray-400"> · inscrit le {dateCourte(b.created_at)}</span>
-                </p>
-              </div>
-              <div className="flex gap-1">
-                {[1, 3, 6, 12].map((m) => (
-                  <form key={m} action={prolongerAbonnement}>
-                    <input type="hidden" name="boutiqueId" value={b.id} />
-                    <input type="hidden" name="mois" value={m} />
-                    <button className="btn-sec px-2 py-1 text-sm" title={`Encaissé : ${fcfa(m * PRIX_MENSUEL)}`}>+{m} mois</button>
-                  </form>
-                ))}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {boutiques.length === 0 && <p className="carte text-center text-gray-500">Aucune boutique trouvée.</p>}
+      {boutiques.length === 0 ? (
+        <div className="carte"><Vide icone={Store} texte="Aucune boutique trouvée." /></div>
+      ) : (
+        <ul className="space-y-3">
+          {boutiques.map((b) => {
+            const fin = b.abonnement_fin ? new Date(b.abonnement_fin) : null;
+            const actif = fin !== null && fin.getTime() > maintenant;
+            return (
+              <li key={b.id} className="carte flex flex-wrap items-center justify-between gap-4 p-5">
+                <div className="min-w-0 space-y-2">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-encre-900">
+                    {b.nom}
+                    <span className="font-mono text-xs font-normal text-encre-400">#{b.id}</span>
+                    {actif
+                      ? <span className="badge-ok"><CircleCheck size={12} aria-hidden />Actif jusqu&apos;au {dateCourte(fin!)}</span>
+                      : <span className="badge-danger"><Ban size={12} aria-hidden />{fin ? `Expiré depuis le ${dateCourte(fin)}` : "Aucun abonnement"}</span>}
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-encre-500">
+                    <span>{b.proprietaire}</span>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs"><Phone size={13} aria-hidden />{b.telephone}</span>
+                    {b.ville && <span className="inline-flex items-center gap-1.5"><MapPin size={13} aria-hidden />{b.ville}</span>}
+                    <span className="inline-flex items-center gap-1.5"><Receipt size={13} aria-hidden /><span className="font-mono text-xs">{b.nb_ventes}</span> vente(s)</span>
+                    <span className="text-encre-400">inscrit le {dateCourte(b.created_at)}</span>
+                  </div>
+                </div>
+                <div className="inline-flex rounded-xl border border-encre-200 bg-encre-50/60 p-1">
+                  {[1, 3, 6, 12].map((m) => (
+                    <form key={m} action={prolongerAbonnement}>
+                      <input type="hidden" name="boutiqueId" value={b.id} />
+                      <input type="hidden" name="mois" value={m} />
+                      <button className="rounded-lg px-3 py-1.5 font-mono text-sm font-semibold text-encre-700 transition hover:bg-white hover:text-marque-700 hover:shadow-carte" title={`Encaissé : ${fcfa(m * PRIX_MENSUEL)}`}>+{m}&nbsp;mois</button>
+                    </form>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /**
  * Images toutes prêtes pour les produits courants d'une boutique au Sénégal.
- * Ce sont des emojis : affichés par le téléphone lui-même, sans internet ni téléchargement.
+ * L'emoji sert seulement de clé enregistrée en base : l'écran affiche le pictogramme dessiné
+ * correspondant (voir lib/pictos.ts).
  */
 export const ICONES: { e: string; n: string }[] = [
   { e: "🍚", n: "riz" }, { e: "🌾", n: "mil, céréales" }, { e: "🧂", n: "sel" }, { e: "🍬", n: "bonbon, sucre" },

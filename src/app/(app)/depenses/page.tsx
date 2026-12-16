@@ -1,8 +1,11 @@
+import { CalendarDays, Receipt, Trash2, Wallet } from "lucide-react";
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import { dateCourte } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
+import { EnTetePage, TitreSection, Valeur, Vide } from "@/components/Page";
+import { BadgeCategorie, styleCategorie } from "@/components/CategorieDepense";
 import { supprimerDepense } from "../../actions/depenses";
 import { FormDepense } from "./FormDepense";
 
@@ -22,48 +25,64 @@ export default async function PageDepenses() {
   const totalMois = parCategorie.reduce((t, c) => t + c.total, 0);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("dep.titre")}</h1>
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+    <div className="space-y-8 sm:space-y-10">
+      <EnTetePage titre={t("dep.titre")} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <FormDepense />
         <section className="carte">
-          <h2 className="font-semibold">{t("dep.ceMois")}</h2>
-          <p className="mb-3 text-2xl font-bold">{fcfa(totalMois)}</p>
-          <ul className="space-y-1 text-sm">
-            {parCategorie.map((c) => (
-              <li key={c.categorie} className="flex justify-between">
-                <span className="text-gray-600">{t(`categorie.${c.categorie}`)}</span>
-                <span className="font-medium">{fcfa(c.total)}</span>
-              </li>
-            ))}
-          </ul>
+          <TitreSection titre={t("dep.ceMois")} icone={CalendarDays} teinte="or" />
+          <p className="montant text-[2.25rem] font-semibold leading-none text-encre-950"><Valeur v={fcfa(totalMois)} /></p>
+          {parCategorie.length > 0 && (
+            <>
+              <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-encre-100">
+                {parCategorie.map((c) => (
+                  <span key={c.categorie} className={`h-full ${styleCategorie(c.categorie).barre}`} style={{ width: `${(c.total / Math.max(1, totalMois)) * 100}%` }} />
+                ))}
+              </div>
+              <ul className="mt-5 space-y-3">
+                {parCategorie.map((c) => {
+                  const st = styleCategorie(c.categorie);
+                  return (
+                    <li key={c.categorie} className="flex items-center gap-3 text-sm">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.barre}`} />
+                      <span className="flex-1 text-encre-600">{t(`categorie.${c.categorie}`)}</span>
+                      <span className="text-xs text-encre-400">{Math.round((c.total / Math.max(1, totalMois)) * 100)}%</span>
+                      <span className="montant w-28 text-end font-semibold">{fcfa(c.total)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </section>
       </div>
 
-      <section className="carte overflow-x-auto">
-        <h2 className="mb-3 font-semibold">{t("dep.dernieres")}</h2>
+      <section className="carte overflow-hidden p-0">
+        <div className="px-5 pt-5"><TitreSection titre={t("dep.dernieres")} icone={Receipt} /></div>
         {depenses.length === 0 ? (
-          <p className="text-sm text-gray-500">{t("dep.aucune")}</p>
+          <Vide compact icone={Wallet} texte={t("dep.aucune")} />
         ) : (
-          <table className="tableau">
-            <thead><tr><th>{t("commun.date")}</th><th>{t("dep.colLibelle")}</th><th>{t("commun.categorie")}</th><th className="text-right">{t("commun.montantFcfa")}</th><th></th></tr></thead>
-            <tbody>
-              {depenses.map((d) => (
-                <tr key={d.id}>
-                  <td className="whitespace-nowrap">{dateCourte(d.date_depense)}</td>
-                  <td>{d.libelle}</td>
-                  <td className="text-gray-500">{t(`categorie.${d.categorie}`)}</td>
-                  <td className="whitespace-nowrap text-right font-medium">{fcfa(d.montant)}</td>
-                  <td className="text-right">
-                    <form action={supprimerDepense}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <button className="text-xs text-red-600 hover:underline">{t("commun.supprimer")}</button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="tableau">
+              <thead><tr><th className="ps-5">{t("commun.date")}</th><th>{t("dep.colLibelle")}</th><th>{t("commun.categorie")}</th><th className="text-end">{t("commun.montantFcfa")}</th><th className="pe-5"><span className="sr-only">{t("commun.supprimer")}</span></th></tr></thead>
+              <tbody>
+                {depenses.map((d) => (
+                  <tr key={d.id}>
+                    <td className="whitespace-nowrap ps-5 font-chiffres tabular-nums text-encre-500">{dateCourte(d.date_depense)}</td>
+                    <td className="font-medium text-encre-900">{d.libelle}</td>
+                    <td><BadgeCategorie categorie={d.categorie} libelle={t(`categorie.${d.categorie}`)} /></td>
+                    <td className="montant text-end font-semibold">{fcfa(d.montant)}</td>
+                    <td className="pe-5 text-end">
+                      <form action={supprimerDepense}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button className="btn-icone hover:bg-red-50 hover:text-red-600" title={t("commun.supprimer")} aria-label={t("commun.supprimer")}><Trash2 size={16} aria-hidden /></button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

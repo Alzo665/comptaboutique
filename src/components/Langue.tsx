@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Globe } from "lucide-react";
 import { changerLangue } from "@/app/actions/langue";
 import { useDevise } from "./Devise";
 import { LANGUES, creerTraducteur, type Dictionnaire, type Langue, type Traduire } from "@/lib/i18n";
@@ -31,8 +32,8 @@ export function SelecteurLangue({ className = "" }: { className?: string }) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   return (
-    <label className={`inline-flex items-center gap-1.5 text-sm ${className}`}>
-      <span aria-hidden="true">🌐</span>
+    <label className={`relative inline-flex items-center ${className}`}>
+      <Globe size={15} strokeWidth={2} className="pointer-events-none absolute start-2.5 text-encre-400" aria-hidden />
       <span className="sr-only">Langue / Language</span>
       <select
         value={actuelle}
@@ -41,7 +42,7 @@ export function SelecteurLangue({ className = "" }: { className?: string }) {
           const code = e.target.value;
           demarrer(async () => { await changerLangue(code); router.refresh(); });
         }}
-        className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-medium text-gray-700"
+        className="h-9 cursor-pointer appearance-none rounded-lg border border-encre-200 bg-white pe-3 ps-8 text-sm font-medium text-encre-700 transition hover:border-encre-300 disabled:opacity-60"
       >
         {LANGUES.map((l) => (
           <option key={l.code} value={l.code} lang={l.code}>{l.nom}</option>

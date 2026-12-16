@@ -1,10 +1,17 @@
 import Link from "next/link";
+import {
+  ArrowRight, Banknote, BottleWine, CircleCheck, HandCoins, KeyRound, Package, Plus, Receipt, ShoppingCart,
+  TrendingDown, TrendingUp, TriangleAlert, Trophy, Wallet,
+} from "lucide-react";
+import { CarteRaccourci, EnTetePage, Stat, TitreSection, Valeur, Vide } from "@/components/Page";
+import { ImageProduit } from "@/components/ImageProduit";
+import { BadgePaiement } from "@/components/Paiement";
 import { sql } from "@/lib/db";
 import { texteStock, valeurStock, type Conditionnement } from "@/lib/unites";
 import { exigerSession } from "@/lib/session";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
-import { obtenirT } from "@/lib/i18n/serveur";
+import { lireLangue, obtenirT } from "@/lib/i18n/serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +35,7 @@ export default async function TableauDeBord() {
         WHERE boutique_id = ${b} AND date_depense = CURRENT_DATE`,
     sql`SELECT COALESCE(SUM(montant),0)::int AS total FROM depenses
         WHERE boutique_id = ${b} AND date_depense >= date_trunc('month', now())::date`,
-    sql`SELECT id, nom, stock, seuil_alerte, unite, unite_gros, contenance, unite_moyen, contenance_moyen FROM produits
+    sql`SELECT id, nom, stock, seuil_alerte, unite, unite_gros, contenance, unite_moyen, contenance_moyen, icone, photo_v FROM produits
         WHERE boutique_id = ${b} AND actif AND stock <= seuil_alerte ORDER BY stock ASC LIMIT 8`,
     sql`SELECT id, total, mode_paiement, client, created_at FROM ventes
         WHERE boutique_id = ${b} ORDER BY created_at DESC LIMIT 5`,
@@ -53,80 +60,95 @@ export default async function TableauDeBord() {
   const netJour = jour.benef - depJour.total;
   const netMois = mois.benef - depMois.total;
 
+  const marge = jour.ca > 0 ? Math.round((jour.benef / jour.ca) * 100) : 0;
+  const langue = await lireLangue();
+  const locale = ({ en: "en-GB", ar: "ar", pt: "pt-PT", es: "es-ES" } as Record<string, string>)[langue] ?? "fr-FR";
+  const dateDuJour = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Dakar" }).format(new Date());
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 sm:space-y-10">
       {compte?.sans_code && (
-        <Link href="/compte" className="block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {t("tdb.protegez")} <span className="underline">{t("tdb.creerMaintenant")}</span>
+        <Link href="/compte" className="bandeau-alerte transition hover:bg-or-100/70">
+          <KeyRound size={18} className="mt-px shrink-0" aria-hidden />
+          <span>{t("tdb.protegez")} <span className="font-semibold underline underline-offset-4">{t("tdb.creerMaintenant")}</span></span>
         </Link>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("tdb.bonjour", { nom: s.nom.split(" ")[0] })}</h1>
-        <Link href="/ventes" className="btn">{t("tdb.nouvelleVente")}</Link>
+
+      <EnTetePage
+        surtitre={<span className="first-letter:uppercase">{dateDuJour}</span>}
+        titre={t("tdb.bonjour", { nom: s.nom.split(" ")[0] })}
+        action={<Link href="/ventes" className="btn"><Plus size={18} strokeWidth={2.4} aria-hidden />{t("tdb.nouvelleVente")}</Link>}
+      />
+
+      {/* Aujourd'hui */}
+      <section aria-labelledby="titre-jour">
+        <h2 id="titre-jour" className="surtitre mb-3">{t("tdb.aujourdhui")}</h2>
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative overflow-hidden rounded-2xl bg-marque-950 p-6 text-white shadow-levee sm:p-7">
+            <div className="fond-grille pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
+            <div className="relative flex h-full flex-col justify-between gap-8">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-marque-100/80">{t("tdb.beneficeNet")}</p>
+                <span className={`badge ${netJour >= 0 ? "bg-marque-400/15 text-marque-200" : "bg-red-400/15 text-red-200"}`}>
+                  {netJour >= 0 ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
+                  {marge}%
+                </span>
+              </div>
+              <div>
+                <p className={`montant text-[2.5rem] font-semibold leading-none sm:text-5xl ${netJour >= 0 ? "text-white" : "text-red-300"}`}><Valeur v={fcfa(netJour)} /></p>
+                <p className="mt-3 text-sm text-marque-100/60">{t("tdb.nbVentes", { n: jour.nb })}</p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-1 xl:grid-cols-2">
+            <Stat libelle={t("tdb.ventes")} valeur={fcfa(jour.ca)} icone={ShoppingCart} teinte="marque" className="col-span-2 lg:col-span-1 xl:col-span-2" />
+            <Stat libelle={t("tdb.margeBrute")} valeur={fcfa(jour.benef)} icone={TrendingUp} teinte="ciel" />
+            <Stat libelle={t("tdb.depenses")} valeur={fcfa(depJour.total)} icone={Wallet} teinte="or" />
+          </div>
+        </div>
+      </section>
+
+      {/* Ce mois-ci */}
+      <section aria-labelledby="titre-mois">
+        <h2 id="titre-mois" className="surtitre mb-3">{t("tdb.ceMois")}</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat libelle={t("tdb.ventes")} valeur={fcfa(mois.ca)} detail={t("tdb.nbVentes", { n: mois.nb })} />
+          <Stat libelle={t("tdb.margeBrute")} valeur={fcfa(mois.benef)} detail="" />
+          <Stat libelle={t("tdb.depenses")} valeur={fcfa(depMois.total)} detail="" />
+          <Stat libelle={t("tdb.beneficeNet")} valeur={fcfa(netMois)} ton={netMois >= 0 ? "pos" : "neg"} detail="" />
+        </div>
+      </section>
+
+      {/* Raccourcis */}
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <CarteRaccourci href="/dettes" icone={HandCoins} teinte="ciel" titre={t("tdb.dettesEnCours")}
+          alerte={dettes.en_retard > 0
+            ? <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-red-600"><TriangleAlert size={13} aria-hidden />{t("tdb.enRetard", { n: dettes.en_retard })}</p>
+            : null}
+          chiffres={[{ libelle: t("tdb.onMeDoit"), valeur: fcfa(dettes.clients), ton: "pos" }, { libelle: t("tdb.jeDois"), valeur: fcfa(dettes.fournisseurs), ton: "neg" }]} />
+        {stockProduits.length > 0 && (
+          <CarteRaccourci href="/produits/inventaire" icone={Package} teinte="marque" titre={t("valeur.titre")}
+            chiffres={[{ libelle: t("valeur.achat"), valeur: fcfa(marchandise.achat) }, { libelle: t("valeur.vente"), valeur: fcfa(marchandise.vente), ton: "pos" }]} />
+        )}
+        {consig.nb > 0 && (
+          <CarteRaccourci href="/consignes" icone={BottleWine} teinte="or" titre={t("consigne.titrePage")}
+            chiffres={[{ libelle: t("consigne.argentGarde"), valeur: fcfa(consig.argent), ton: "or" }, { libelle: t("consigne.videsDehors"), valeur: `${consig.bouteilles} / ${consig.casiers}` }]} />
+        )}
       </div>
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">{t("tdb.aujourdhui")}</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tuile titre={t("tdb.ventes")} valeur={fcfa(jour.ca)} detail={t("tdb.nbVentes", { n: jour.nb })} />
-          <Tuile titre={t("tdb.margeBrute")} valeur={fcfa(jour.benef)} />
-          <Tuile titre={t("tdb.depenses")} valeur={fcfa(depJour.total)} />
-          <Tuile titre={t("tdb.beneficeNet")} valeur={fcfa(netJour)} accent={netJour >= 0 ? "pos" : "neg"} />
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase text-gray-500">{t("tdb.ceMois")}</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tuile titre={t("tdb.ventes")} valeur={fcfa(mois.ca)} detail={t("tdb.nbVentes", { n: mois.nb })} />
-          <Tuile titre={t("tdb.margeBrute")} valeur={fcfa(mois.benef)} />
-          <Tuile titre={t("tdb.depenses")} valeur={fcfa(depMois.total)} />
-          <Tuile titre={t("tdb.beneficeNet")} valeur={fcfa(netMois)} accent={netMois >= 0 ? "pos" : "neg"} />
-        </div>
-      </section>
-
-      {stockProduits.length > 0 && (
-        <Link href="/produits/inventaire" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
-          <p className="font-semibold">{t("valeur.titre")}</p>
-          <div className="flex gap-6 text-sm">
-            <div><p className="text-xs text-gray-500">{t("valeur.achat")}</p><p className="font-bold">{fcfa(marchandise.achat)}</p></div>
-            <div><p className="text-xs text-gray-500">{t("valeur.vente")}</p><p className="font-bold text-marque-700">{fcfa(marchandise.vente)}</p></div>
-          </div>
-        </Link>
-      )}
-
-      {consig.nb > 0 && (
-        <Link href="/consignes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
-          <p className="font-semibold">🍾 {t("consigne.titrePage")}</p>
-          <div className="flex gap-6 text-sm">
-            <div><p className="text-xs text-gray-500">{t("consigne.argentGarde")}</p><p className="font-bold text-amber-800">{fcfa(consig.argent)}</p></div>
-            <div><p className="text-xs text-gray-500">{t("consigne.videsDehors")}</p><p className="font-bold">{consig.bouteilles} / {consig.casiers}</p></div>
-          </div>
-        </Link>
-      )}
-
-      <Link href="/dettes" className="carte flex flex-wrap items-center justify-between gap-3 hover:border-marque-500">
-        <div>
-          <p className="font-semibold">{t("tdb.dettesEnCours")}</p>
-          {dettes.en_retard > 0 && <p className="text-xs font-semibold text-red-600">{t("tdb.enRetard", { n: dettes.en_retard })}</p>}
-        </div>
-        <div className="flex gap-6 text-sm">
-          <div><p className="text-xs text-gray-500">{t("tdb.onMeDoit")}</p><p className="font-bold text-marque-700">{fcfa(dettes.clients)}</p></div>
-          <div><p className="text-xs text-gray-500">{t("tdb.jeDois")}</p><p className="font-bold text-red-600">{fcfa(dettes.fournisseurs)}</p></div>
-        </div>
-      </Link>
-
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <section className="carte">
-          <h2 className="mb-3 font-semibold">{t("tdb.stockBas")}</h2>
+          <TitreSection titre={t("tdb.stockBas")} icone={TriangleAlert} teinte="or"
+            action={<Link href="/produits" className="btn-fantome"><span className="hidden sm:inline">{t("nav.stock")}</span><ArrowRight size={15} className="rtl:rotate-180" aria-hidden /></Link>} />
           {ruptures.length === 0 ? (
-            <p className="text-sm text-gray-500">{t("tdb.aucuneAlerte")}</p>
+            <Vide compact icone={CircleCheck} texte={t("tdb.aucuneAlerte")} />
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="-mx-2 divide-y divide-encre-100">
               {ruptures.map((p) => (
-                <li key={p.id} className="flex justify-between py-2 text-sm">
-                  <span>{p.nom}</span>
-                  <span className={p.stock === 0 ? "font-semibold text-red-600" : "text-amber-600"}>
+                <li key={p.id} className="flex items-center gap-3 px-2 py-2.5">
+                  <ImageProduit p={{ id: p.id, nom: p.nom, icone: p.icone, photo_v: p.photo_v }} taille={36} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-encre-800">{p.nom}</span>
+                  <span className={p.stock === 0 ? "badge-danger" : "badge-alerte"}>
                     {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: texteStock(p.stock, p as unknown as Conditionnement) })}
                   </span>
                 </li>
@@ -136,52 +158,57 @@ export default async function TableauDeBord() {
         </section>
 
         <section className="carte">
-          <h2 className="mb-3 font-semibold">{t("tdb.meilleures")}</h2>
+          <TitreSection titre={t("tdb.meilleures")} icone={Trophy} teinte="marque" />
           {top.length === 0 ? (
-            <p className="text-sm text-gray-500">{t("tdb.pasDeVentesMois")}</p>
+            <Vide compact icone={Receipt} texte={t("tdb.pasDeVentesMois")} />
           ) : (
-            <ul className="divide-y divide-gray-100">
-              {top.map((t) => (
-                <li key={t.nom_produit} className="flex justify-between py-2 text-sm">
-                  <span>{t.nom_produit} <span className="text-gray-400">× {t.qte}</span></span>
-                  <span className="font-medium">{fcfa(t.ca)}</span>
-                </li>
-              ))}
-            </ul>
+            <ol className="space-y-3.5">
+              {top.map((v, i) => {
+                const largeur = Math.max(6, Math.round((v.qte / top[0].qte) * 100));
+                return (
+                  <li key={v.nom_produit} className="flex items-center gap-3">
+                    <span className={`montant flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${i === 0 ? "bg-marque-600 text-white" : "bg-encre-100 text-encre-500"}`}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="truncate text-sm font-medium text-encre-800">{v.nom_produit} <span className="montant text-encre-400">× {v.qte}</span></p>
+                        <p className="montant shrink-0 text-sm font-semibold">{fcfa(v.ca)}</p>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-encre-100">
+                        <div className={`h-full rounded-full ${i === 0 ? "bg-marque-600" : "bg-marque-300"}`} style={{ width: `${largeur}%` }} />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </section>
       </div>
 
-      <section className="carte">
-        <h2 className="mb-3 font-semibold">{t("tdb.dernieresVentes")}</h2>
+      <section className="carte overflow-hidden p-0">
+        <div className="px-5 pt-5">
+          <TitreSection titre={t("tdb.dernieresVentes")} icone={Banknote} teinte="encre"
+            action={<Link href="/ventes" className="btn-fantome"><span className="hidden sm:inline">{t("nav.caisse")}</span><ArrowRight size={15} className="rtl:rotate-180" aria-hidden /></Link>} />
+        </div>
         {dernieres.length === 0 ? (
-          <p className="text-sm text-gray-500">{t("tdb.aucuneVente")} <Link href="/ventes" className="text-marque-600">{t("tdb.faireVente")}</Link></p>
+          <Vide compact icone={Receipt} texte={t("tdb.aucuneVente")} action={<Link href="/ventes" className="lien text-sm">{t("tdb.faireVente")}</Link>} />
         ) : (
-          <table className="tableau">
-            <tbody>
-              {dernieres.map((v) => (
-                <tr key={v.id}>
-                  <td className="text-gray-500">{dateHeure(v.created_at)}</td>
-                  <td>{v.client || "—"}</td>
-                  <td className="text-gray-500">{t(`paiement.${v.mode_paiement}`)}</td>
-                  <td className="text-right font-medium">{fcfa(v.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="tableau">
+              <tbody>
+                {dernieres.map((v) => (
+                  <tr key={v.id}>
+                    <td className="whitespace-nowrap ps-5 font-chiffres text-encre-500 tabular-nums">{dateHeure(v.created_at)}</td>
+                    <td className="whitespace-nowrap font-medium text-encre-800">{v.client || <span className="text-encre-300">·</span>}</td>
+                    <td><BadgePaiement mode={v.mode_paiement} libelle={t(`paiement.${v.mode_paiement}`)} /></td>
+                    <td className="montant pe-5 text-end font-semibold">{fcfa(v.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
-    </div>
-  );
-}
-
-function Tuile({ titre, valeur, detail, accent }: { titre: string; valeur: string; detail?: string; accent?: "pos" | "neg" }) {
-  const couleur = accent === "pos" ? "text-marque-700" : accent === "neg" ? "text-red-600" : "text-gray-900";
-  return (
-    <div className="carte">
-      <p className="text-xs text-gray-500">{titre}</p>
-      <p className={`mt-1 text-lg font-bold sm:text-xl ${couleur}`}>{valeur}</p>
-      {detail && <p className="text-xs text-gray-400">{detail}</p>}
     </div>
   );
 }

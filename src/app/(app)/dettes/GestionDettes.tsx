@@ -6,6 +6,8 @@ import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { dateCourte } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
+import { EnTetePage, Stat, TitreSection, Vide } from "@/components/Page";
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CircleCheck, Clock, HandCoins, Phone, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
 
 export type Dette = {
   id: number;
@@ -58,76 +60,81 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
   }, [liste, onglet, statut, recherche]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("dettes.titre")}</h1>
-        <button className="btn" onClick={() => setFormOuvert((o) => !o)}>
-          {formOuvert ? t("commun.fermer") : t("dettes.nouvelle")}
-        </button>
-      </div>
+    <div className="space-y-6 sm:space-y-8">
+      <EnTetePage
+        titre={t("dettes.titre")}
+        action={
+          <button className={formOuvert ? "btn-sec" : "btn"} onClick={() => setFormOuvert((o) => !o)}>
+            {formOuvert ? <><X size={17} aria-hidden />{t("commun.fermer")}</> : <><Plus size={18} strokeWidth={2.4} aria-hidden />{t("dettes.nouvelle")}</>}
+          </button>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="carte">
-          <p className="text-xs text-gray-500">{t("dettes.clientsDoivent")}</p>
-          <p className="mt-1 text-lg font-bold text-marque-700 sm:text-xl">{fcfa(totalClients)}</p>
-        </div>
-        <div className="carte">
-          <p className="text-xs text-gray-500">{t("dettes.jeDoisFourn")}</p>
-          <p className="mt-1 text-lg font-bold text-red-600 sm:text-xl">{fcfa(totalFourn)}</p>
-        </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <Stat libelle={t("dettes.clientsDoivent")} valeur={fcfa(totalClients)} icone={ArrowDownLeft} teinte="marque" ton="pos" />
+        <Stat libelle={t("dettes.jeDoisFourn")} valeur={fcfa(totalFourn)} icone={ArrowUpRight} teinte="rouge" ton="neg" />
       </div>
 
       {formOuvert && <FormDette typeParDefaut={onglet} />}
 
-      <div className="flex flex-wrap gap-2">
-        <Pastille actif={onglet === "client"} onClick={() => setOnglet("client")}>{t("dettes.clients")}</Pastille>
-        <Pastille actif={onglet === "fournisseur"} onClick={() => setOnglet("fournisseur")}>{t("dettes.fournisseurs")}</Pastille>
-        <span className="mx-1 w-px bg-gray-200" />
-        <Pastille actif={statut === "en_cours"} onClick={() => setStatut("en_cours")}>{t("dettes.aRembourser")}</Pastille>
-        <Pastille actif={statut === "rembourse"} onClick={() => setStatut("rembourse")}>{t("dettes.remboursees")}</Pastille>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex flex-wrap gap-2">
+          <Segments>
+            <Segment actif={onglet === "client"} onClick={() => setOnglet("client")}>{t("dettes.clients")}</Segment>
+            <Segment actif={onglet === "fournisseur"} onClick={() => setOnglet("fournisseur")}>{t("dettes.fournisseurs")}</Segment>
+          </Segments>
+          <Segments>
+            <Segment actif={statut === "en_cours"} onClick={() => setStatut("en_cours")}><Clock size={14} aria-hidden />{t("dettes.aRembourser")}</Segment>
+            <Segment actif={statut === "rembourse"} onClick={() => setStatut("rembourse")}><CircleCheck size={14} aria-hidden />{t("dettes.remboursees")}</Segment>
+          </Segments>
+        </div>
+        <div className="relative flex-1">
+          <Search size={17} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-encre-400" aria-hidden />
+          <input className="champ ps-10" placeholder={t("dettes.rechercher")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+        </div>
       </div>
 
-      <input className="champ" placeholder={t("dettes.rechercher")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-
       {visibles.length === 0 ? (
-        <p className="carte text-center text-sm text-gray-500">
-          {statut === "en_cours" ? t("dettes.aucuneEnCours") : t("dettes.aucuneRemboursee")}
-        </p>
+        <div className="carte">
+          <Vide icone={statut === "en_cours" ? CircleCheck : HandCoins} texte={statut === "en_cours" ? t("dettes.aucuneEnCours") : t("dettes.aucuneRemboursee")} />
+        </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {visibles.map((d) => {
             const enRetard = !d.rembourse && d.echeance && d.echeance < aujourdhui;
             return (
-              <li key={d.id} className={`carte flex items-start gap-3 ${d.rembourse ? "opacity-70" : ""}`}>
-                <label className="mt-0.5 flex cursor-pointer items-center">
-                  <input
-                    type="checkbox"
-                    checked={d.rembourse}
-                    onChange={() => basculer(d)}
-                    className="h-6 w-6 cursor-pointer accent-marque-600"
-                    aria-label={t("dettes.marquer", { nom: d.personne })}
-                  />
-                </label>
+              <li key={d.id} className={`carte flex items-start gap-4 p-4 transition sm:p-5 ${enRetard ? "border-red-200" : ""} ${d.rembourse ? "bg-encre-50/60" : ""}`}>
+                <button type="button" onClick={() => basculer(d)} role="checkbox" aria-checked={d.rembourse}
+                  aria-label={t("dettes.marquer", { nom: d.personne })}
+                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${d.rembourse
+                    ? "border-marque-600 bg-marque-600 text-white"
+                    : "border-encre-300 bg-white text-transparent hover:border-marque-500 hover:text-marque-500"}`}>
+                  <Check size={15} strokeWidth={3} aria-hidden />
+                </button>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className={`font-semibold ${d.rembourse ? "line-through" : ""}`}>{d.personne}</p>
-                    <p className={`font-bold ${d.rembourse ? "text-gray-400 line-through" : ""}`}>{fcfa(d.montant)}</p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className={`font-semibold text-encre-900 ${d.rembourse ? "text-encre-400 line-through" : ""}`}>{d.personne}</p>
+                    <p className={`montant text-lg font-semibold ${d.rembourse ? "text-encre-400 line-through" : d.type === "client" ? "text-marque-700" : "text-red-600"}`}>{fcfa(d.montant)}</p>
                   </div>
-                  {d.description && <p className="text-sm text-gray-600">{d.description}</p>}
-                  <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-gray-400">
-                    <span>{t("dettes.le", { date: dateCourte(d.date_dette) })}</span>
-                    {d.telephone && <a href={`tel:${d.telephone}`} className="text-marque-600">📞 {d.telephone}</a>}
-                    {d.echeance && !d.rembourse && (
-                      <span className={enRetard ? "font-semibold text-red-600" : ""}>
-                        {t(enRetard ? "dettes.retardDepuis" : "dettes.payerAvant", { date: dateCourte(d.echeance) })}
-                      </span>
+                  {d.description && <p className="mt-0.5 text-sm text-encre-500">{d.description}</p>}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-encre-500">
+                    <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} aria-hidden />{t("dettes.le", { date: dateCourte(d.date_dette) })}</span>
+                    {d.telephone && (
+                      <a href={`tel:${d.telephone}`} className="inline-flex items-center gap-1.5 font-semibold text-marque-700 hover:underline">
+                        <Phone size={13} aria-hidden />{d.telephone}
+                      </a>
                     )}
-                    {d.rembourse && d.date_remboursement && <span className="text-marque-700">{t("dettes.rembourseeLe", { date: dateCourte(d.date_remboursement) })}</span>}
-                  </p>
+                    {d.echeance && !d.rembourse && (
+                      enRetard
+                        ? <span className="badge-danger"><TriangleAlert size={12} aria-hidden />{t("dettes.retardDepuis", { date: dateCourte(d.echeance) })}</span>
+                        : <span className="badge-neutre"><Clock size={12} aria-hidden />{t("dettes.payerAvant", { date: dateCourte(d.echeance) })}</span>
+                    )}
+                    {d.rembourse && d.date_remboursement && <span className="badge-ok"><CircleCheck size={12} aria-hidden />{t("dettes.rembourseeLe", { date: dateCourte(d.date_remboursement) })}</span>}
+                  </div>
                 </div>
                 <form action={supprimerDette} onSubmit={(e) => { if (!confirm(t("dettes.confirmerSuppression", { nom: d.personne }))) e.preventDefault(); }}>
                   <input type="hidden" name="id" value={d.id} />
-                  <button className="text-xs text-gray-400 hover:text-red-600" aria-label={t("commun.supprimer")}>✕</button>
+                  <button className="btn-icone -me-1.5 -mt-1.5 hover:bg-red-50 hover:text-red-600" title={t("commun.supprimer")} aria-label={t("commun.supprimer")}><Trash2 size={16} aria-hidden /></button>
                 </form>
               </li>
             );
@@ -138,10 +145,14 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
   );
 }
 
-function Pastille({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
+function Segments({ children }: { children: React.ReactNode }) {
+  return <div className="inline-flex rounded-xl bg-encre-100/80 p-1">{children}</div>;
+}
+
+function Segment({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick}
-      className={`rounded-full px-3 py-1 text-sm font-medium ${actif ? "bg-marque-600 text-white" : "bg-white text-gray-600 ring-1 ring-gray-200"}`}>
+    <button onClick={onClick} aria-pressed={actif}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${actif ? "bg-white text-encre-950 shadow-carte ring-1 ring-encre-900/5" : "text-encre-500 hover:text-encre-800"}`}>
       {children}
     </button>
   );
@@ -155,7 +166,8 @@ function FormDette({ typeParDefaut }: { typeParDefaut: Onglet }) {
   const t = useT();
 
   return (
-    <Formulaire ref={ref} action={action} className="carte grid gap-3 sm:grid-cols-2">
+    <Formulaire ref={ref} action={action} className="carte grid gap-x-4 gap-y-5 border-marque-200 shadow-levee ring-4 ring-marque-500/5 sm:grid-cols-2 sm:p-7">
+      <div className="sm:col-span-2 [&>div]:mb-0"><TitreSection titre={t("dettes.nouvelle")} icone={HandCoins} teinte="ciel" /></div>
       <div className="sm:col-span-2">
         <label className="etiquette">{t("dettes.type")}</label>
         <select name="type" defaultValue={typeParDefaut} className="champ">
@@ -173,7 +185,7 @@ function FormDette({ typeParDefaut }: { typeParDefaut: Onglet }) {
       </div>
       <div>
         <label className="etiquette">{t("commun.montantFcfa")}</label>
-        <input name="montant" type="number" min={1} required className="champ" />
+        <input name="montant" type="number" inputMode="numeric" min={1} required className="champ font-chiffres" />
       </div>
       <div>
         <label className="etiquette">{t("commun.date")}</label>
@@ -187,8 +199,8 @@ function FormDette({ typeParDefaut }: { typeParDefaut: Onglet }) {
         <label className="etiquette">{t("dettes.note")}</label>
         <input name="description" className="champ" placeholder={t("dettes.exempleNote")} />
       </div>
-      <div className="sm:col-span-2"><Message etat={etat} /></div>
-      <div className="sm:col-span-2"><BoutonEnvoi>{t("dettes.enregistrer")}</BoutonEnvoi></div>
+      <div className="empty:hidden sm:col-span-2"><Message etat={etat} /></div>
+      <div className="flex justify-end border-t border-encre-100 pt-5 sm:col-span-2"><BoutonEnvoi>{t("dettes.enregistrer")}</BoutonEnvoi></div>
     </Formulaire>
   );
 }

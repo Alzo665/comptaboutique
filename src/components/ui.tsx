@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useTransition } from "react";
 import { useFormStatus } from "react-dom";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { useT } from "./Langue";
 
 const EnvoiContext = createContext(false);
@@ -42,7 +43,7 @@ export function BoutonEnvoi({ children, className = "btn" }: { children: React.R
   const t = useT();
   return (
     <button type="submit" disabled={enCours} className={className}>
-      {enCours ? t("commun.patientez") : children}
+      {enCours ? <><LoaderCircle size={17} className="animate-spin" aria-hidden />{t("commun.patientez")}</> : children}
     </button>
   );
 }
@@ -50,7 +51,7 @@ export function BoutonEnvoi({ children, className = "btn" }: { children: React.R
 export function Message({ etat }: { etat?: { erreur?: string; ok?: string; vars?: Record<string, string | number> } }) {
   const t = useT();
   if (!etat) return null;
-  if (etat.erreur) return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{t(etat.erreur, etat.vars)}</p>;
-  if (etat.ok) return <p className="rounded-lg bg-marque-50 px-3 py-2 text-sm text-marque-700">{t(etat.ok, etat.vars)}</p>;
+  if (etat.erreur) return <p role="alert" className="bandeau-danger"><CircleAlert size={18} className="mt-px shrink-0" aria-hidden />{t(etat.erreur, etat.vars)}</p>;
+  if (etat.ok) return <p role="status" className="bandeau-ok"><CircleCheck size={18} className="mt-px shrink-0" aria-hidden />{t(etat.ok, etat.vars)}</p>;
   return null;
 }

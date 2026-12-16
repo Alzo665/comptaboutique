@@ -1,9 +1,11 @@
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import Link from "next/link";
+import { ChevronRight, CircleCheck, Coins, CreditCard, KeyRound, Lock, Phone, Store } from "lucide-react";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { etatAbonnement } from "@/lib/abonnement";
 import { dateCourte } from "@/lib/format";
+import { EnTetePage, PastilleIcone, TitreSection } from "@/components/Page";
 import { ChangerMotDePasse } from "./ChangerMotDePasse";
 import { CodeSecours } from "./CodeSecours";
 import { ChoixDevise } from "./ChoixDevise";
@@ -22,47 +24,51 @@ export default async function Compte({
   const [u] = await sql`SELECT telephone, code_secours IS NOT NULL AS a_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
-      <h1 className="text-2xl font-bold">{t("compte.titre")}</h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <EnTetePage titre={t("compte.titre")} className="mb-2" />
 
-      {bienvenue && (
-        <p className="rounded-lg bg-marque-50 px-3 py-2 text-sm text-marque-700">
-          {t("compte.bienvenue")}
-        </p>
-      )}
-      {reinitialise && (
-        <p className="rounded-lg bg-marque-50 px-3 py-2 text-sm text-marque-700">
-          {t("compte.reinitialise")}
-        </p>
-      )}
+      {bienvenue && <p className="bandeau-ok"><CircleCheck size={18} className="mt-px shrink-0" aria-hidden />{t("compte.bienvenue")}</p>}
+      {reinitialise && <p className="bandeau-ok"><CircleCheck size={18} className="mt-px shrink-0" aria-hidden />{t("compte.reinitialise")}</p>}
 
-      <section className="carte space-y-1">
-        <p className="font-semibold">{s.nom}</p>
-        <p className="text-sm text-gray-600">{s.boutique} · {u?.telephone}</p>
+      {/* Profil */}
+      <section className="carte flex flex-wrap items-center gap-5 p-6">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-marque-700 font-display text-2xl font-semibold text-white shadow-bouton">
+          {(s.nom.trim()[0] ?? "?").toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-xl font-semibold tracking-titre text-encre-950">{s.nom}</p>
+          <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-encre-500">
+            <span className="inline-flex items-center gap-1.5"><Store size={15} aria-hidden />{s.boutique}</span>
+            <span className="inline-flex items-center gap-1.5 font-chiffres tabular-nums"><Phone size={15} aria-hidden />{u?.telephone}</span>
+          </div>
+        </div>
       </section>
 
-      <Link href="/abonnement" className="carte flex items-center justify-between gap-3 hover:border-marque-500">
-        <div>
-          <p className="font-semibold">💳 {t("abo.titre")}</p>
-          <p className={`text-sm ${abo.actif ? "text-marque-700" : "text-red-600"}`}>
+      {/* Abonnement */}
+      <Link href="/abonnement" className="carte-lien group flex items-center gap-4">
+        <PastilleIcone icone={CreditCard} teinte={abo.actif ? "marque" : "rouge"} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-encre-900">{t("abo.titre")}</p>
+          <p className={`mt-0.5 text-sm font-medium ${abo.actif ? "text-marque-700" : "text-red-600"}`}>
             {abo.actif ? t("abo.actifJusquau", { date: dateCourte(abo.fin) }) : t("abo.expireDepuis", { date: dateCourte(abo.fin) })}
           </p>
         </div>
-        <span className="text-gray-400">›</span>
+        <ChevronRight size={20} className="text-encre-300 transition group-hover:translate-x-0.5 group-hover:text-marque-600 rtl:rotate-180" aria-hidden />
       </Link>
 
-      <section className="carte space-y-3">
-        <h2 className="text-lg font-semibold">💵 {t("devise.titre")}</h2>
-        <ChoixDevise />
-      </section>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="carte">
+          <TitreSection titre={t("compte.codeTitre")} icone={KeyRound} teinte="or" />
+          <CodeSecours aDejaUnCode={Boolean(u?.a_code)} />
+        </section>
+        <section className="carte">
+          <TitreSection titre={t("devise.titre")} icone={Coins} teinte="ciel" />
+          <ChoixDevise />
+        </section>
+      </div>
 
-      <section className="carte space-y-3">
-        <h2 className="text-lg font-semibold">{t("compte.codeTitre")}</h2>
-        <CodeSecours aDejaUnCode={Boolean(u?.a_code)} />
-      </section>
-
-      <section className="carte space-y-3">
-        <h2 className="text-lg font-semibold">{t("compte.changerTitre")}</h2>
+      <section className="carte">
+        <TitreSection titre={t("compte.changerTitre")} icone={Lock} />
         <ChangerMotDePasse />
       </section>
     </div>

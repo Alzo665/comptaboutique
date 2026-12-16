@@ -2,38 +2,52 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HandCoins, LayoutDashboard, Package, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
 import { useT } from "./Langue";
 
-const LIENS = [
-  { href: "/tableau-de-bord", label: "nav.accueil", icone: "📊" },
-  { href: "/ventes", label: "nav.caisse", icone: "🧾" },
-  { href: "/produits", label: "nav.stock", icone: "📦" },
-  { href: "/depenses", label: "nav.depenses", icone: "💸" },
-  { href: "/dettes", label: "nav.dettes", icone: "📒" },
+const LIENS: { href: string; label: string; icone: LucideIcon }[] = [
+  { href: "/tableau-de-bord", label: "nav.accueil", icone: LayoutDashboard },
+  { href: "/ventes", label: "nav.caisse", icone: ShoppingCart },
+  { href: "/produits", label: "nav.stock", icone: Package },
+  { href: "/depenses", label: "nav.depenses", icone: Wallet },
+  { href: "/dettes", label: "nav.dettes", icone: HandCoins },
 ];
 
 export function Navigation() {
   const chemin = usePathname();
   const t = useT();
+  const actif = (href: string) => chemin.startsWith(href) || (href === "/produits" && chemin.startsWith("/consignes"));
   return (
     <>
       {/* Ordinateur */}
-      <nav className="hidden gap-1 sm:flex">
-        {LIENS.map((l) => (
-          <Link key={l.href} href={l.href}
-            className={`rounded-lg px-3 py-2 text-sm font-medium ${chemin.startsWith(l.href) ? "bg-marque-50 text-marque-700" : "text-gray-600 hover:bg-gray-100"}`}>
-            {t(l.label)}
+      <nav className="hidden items-center gap-1 rounded-xl bg-encre-100/80 p-1 lg:flex" aria-label="Navigation">
+        {LIENS.map(({ href, label, icone: Icone }) => (
+          <Link key={href} href={href} aria-current={actif(href) ? "page" : undefined}
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${actif(href)
+              ? "bg-white text-marque-700 shadow-carte ring-1 ring-encre-900/5"
+              : "text-encre-500 hover:text-encre-900"}`}>
+            <Icone size={16} strokeWidth={2} aria-hidden />
+            {t(label)}
           </Link>
         ))}
       </nav>
       {/* Téléphone : barre en bas */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-gray-200 bg-white sm:hidden">
-        {LIENS.map((l) => (
-          <Link key={l.href} href={l.href}
-            className={`flex flex-col items-center py-2 text-xs ${chemin.startsWith(l.href) ? "text-marque-700 font-semibold" : "text-gray-500"}`}>
-            <span className="text-lg">{l.icone}</span>{t(l.label)}
-          </Link>
-        ))}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-encre-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navigation">
+        <div className="grid grid-cols-5">
+          {LIENS.map(({ href, label, icone: Icone }) => {
+            const a = actif(href);
+            return (
+              <Link key={href} href={href} aria-current={a ? "page" : undefined}
+                className={`relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[0.6875rem] font-semibold transition ${a ? "text-marque-700" : "text-encre-400"}`}>
+                <span className={`absolute inset-x-5 top-0 h-0.5 rounded-full transition ${a ? "bg-marque-600" : "bg-transparent"}`} />
+                <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${a ? "bg-marque-50" : ""}`}>
+                  <Icone size={20} strokeWidth={a ? 2.2 : 1.8} aria-hidden />
+                </span>
+                {t(label)}
+              </Link>
+            );
+          })}
+        </div>
       </nav>
     </>
   );

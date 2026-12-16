@@ -2,6 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { LangueProvider } from "@/components/Langue";
 import { dictionnaire, lireLangue } from "@/lib/i18n/serveur";
 import { LANGUES_RTL } from "@/lib/i18n";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/noto-sans-arabic";
 import "./globals.css";
 
 const DESCRIPTION =
@@ -9,7 +15,7 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://comptaboutique.vercel.app"),
-  title: { default: "ComptaBoutique – Gestion de boutique simple sur téléphone (FCFA)", template: "%s · ComptaBoutique" },
+  title: { default: "ComptaBoutique : la gestion de boutique simple sur téléphone (FCFA)", template: "%s · ComptaBoutique" },
   description: DESCRIPTION,
   keywords: ["gestion de boutique", "logiciel boutique Sénégal", "gestion de stock", "caisse", "comptabilité boutique", "FCFA", "Wave", "Orange Money", "boutiquier", "dettes clients"],
   openGraph: { title: "ComptaBoutique", description: DESCRIPTION, url: "/", siteName: "ComptaBoutique", locale: "fr_SN", type: "website" },
@@ -22,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const langue = await lireLangue();
   return (
     <html lang={langue} dir={LANGUES_RTL.includes(langue) ? "rtl" : "ltr"}>
-      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
+      <body className="min-h-screen">
         <LangueProvider langue={langue} dico={dictionnaire(langue)}>{children}</LangueProvider>
       </body>
     </html>

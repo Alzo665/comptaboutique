@@ -7,6 +7,10 @@ import { MODES_PAIEMENT } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
+import { Vide } from "@/components/Page";
+import { iconePaiement } from "@/components/Paiement";
+import { BottleWine, CircleAlert, CircleCheck, Coins, LoaderCircle, Minus, PackageOpen, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { aNiveauMoyen, consigneLigne, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 export type ProduitCaisse = Conditionnement & {
@@ -127,79 +131,104 @@ export function Caisse({ produits }: { produits: P[] }) {
   }
 
   if (produits.length === 0) {
-    return <p className="carte text-gray-500">{t("caisse.ajouterProduits")}</p>;
+    return (
+      <div className="carte">
+        <Vide icone={PackageOpen} texte={t("caisse.ajouterProduits")}
+          action={<Link href="/produits" className="btn"><Plus size={17} aria-hidden />{t("stock.ajouter")}</Link>} />
+      </div>
+    );
   }
 
+  const nbArticles = lignes.length;
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-3">
-        <input className="champ" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+      <div className="space-y-4">
+        <div className="relative">
+          <Search size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-encre-400" aria-hidden />
+          <input className="champ py-3 ps-11" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+        </div>
+        {visibles.length === 0 && <div className="carte"><Vide compact icone={Search} texte={t("commun.aucunResultat")} /></div>}
+        <div className="grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {visibles.map((p) => {
             const dansPanier = pris(p);
             const restant = r3(p.stock - dansPanier);
             const detail = venteAuDetail(p);
-            const infoStock = <p className="text-xs text-gray-400">{p.stock <= 0 ? t("commun.rupture") : t("caisse.stockDe", { n: texteStock(Math.max(0, restant), p) })}</p>;
+            const epuise = p.stock <= 0;
+            const infoStock = (
+              <p className={`text-xs ${epuise ? "font-semibold text-red-600" : restant <= 0 ? "text-or-700" : "text-encre-400"}`}>
+                {epuise ? t("commun.rupture") : t("caisse.stockDe", { n: texteStock(Math.max(0, restant), p) })}
+              </p>
+            );
+            const choisi = dansPanier > 0 ? "border-marque-500 ring-4 ring-marque-500/10" : "";
 
             // Produit simple, vendu à l'unité : toute la carte est le bouton
             if (!detail && !p.fractionnable) {
               return (
                 <button key={p.id} disabled={!tient(p, "detail", 1)} onClick={() => ajouter(p.id, "detail", 1)}
-                  className={`carte flex flex-col items-center gap-1 p-3 text-center transition hover:border-marque-500 disabled:opacity-40 ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
-                  <ImageProduit p={p} taille={72} />
-                  <p className="font-medium leading-tight">{p.nom}</p>
-                  <p className="mt-1 text-sm text-marque-700">{fcfa(p.prix_vente)}{p.unite ? ` / ${p.unite}` : ""}</p>
-                  {infoStock}
+                  className={`carte group relative flex flex-col items-center gap-3 p-4 text-center transition hover:-translate-y-px hover:border-marque-300 hover:shadow-levee active:translate-y-0 disabled:pointer-events-none disabled:opacity-45 ${choisi}`}>
+                  {dansPanier > 0 && (
+                    <span className="montant absolute end-2.5 top-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-marque-600 px-1.5 text-xs font-semibold text-white">{texteQte(dansPanier)}</span>
+                  )}
+                  <ImageProduit p={p} taille={64} />
+                  <div className="space-y-1">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug text-encre-900">{p.nom}</p>
+                    <p className="montant text-[0.9375rem] font-semibold text-marque-700">{fcfa(p.prix_vente)}{p.unite ? <span className="font-sans text-xs font-normal text-encre-400"> / {p.unite}</span> : null}</p>
+                    {infoStock}
+                  </div>
                 </button>
               );
             }
 
             const ud = nomUnite(p, "detail");
             const boutons: { cle: string; haut: string; bas: string; q: number; u: U }[] = [];
-            if (detail) boutons.push({ cle: "g", haut: `+1 ${p.unite_gros}`, bas: fcfa(prixDe(p, "gros")), q: 1, u: "gros" });
-            if (aNiveauMoyen(p)) boutons.push({ cle: "m", haut: `+1 ${p.unite_moyen}`, bas: fcfa(prixDe(p, "moyen")), q: 1, u: "moyen" });
-            boutons.push({ cle: "d", haut: `+1 ${ud}`, bas: fcfa(p.prix_vente), q: 1, u: "detail" });
+            if (detail) boutons.push({ cle: "g", haut: `1 ${p.unite_gros}`, bas: fcfa(prixDe(p, "gros")), q: 1, u: "gros" });
+            if (aNiveauMoyen(p)) boutons.push({ cle: "m", haut: `1 ${p.unite_moyen}`, bas: fcfa(prixDe(p, "moyen")), q: 1, u: "moyen" });
+            boutons.push({ cle: "d", haut: `1 ${ud}`, bas: fcfa(p.prix_vente), q: 1, u: "detail" });
             if (p.fractionnable) {
-              boutons.push({ cle: "demi", haut: `+½ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 2)), q: 0.5, u: "detail" });
-              boutons.push({ cle: "quart", haut: `+¼ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 4)), q: 0.25, u: "detail" });
+              boutons.push({ cle: "demi", haut: `½ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 2)), q: 0.5, u: "detail" });
+              boutons.push({ cle: "quart", haut: `¼ ${ud}`, bas: fcfa(Math.round(p.prix_vente / 4)), q: 0.25, u: "detail" });
             }
             const montantOuvert = saisieMontant?.id === p.id;
             const valeurMontant = montantOuvert ? Number(saisieMontant.valeur) : 0;
             return (
-              <div key={p.id} className={`carte col-span-2 space-y-2 sm:col-span-1 ${restant <= 0 && !dansPanier ? "opacity-40" : ""} ${dansPanier ? "border-marque-500 ring-2 ring-marque-100" : ""}`}>
+              <div key={p.id} className={`carte col-span-2 space-y-3 p-4 ${restant <= 0 && !dansPanier ? "opacity-45" : ""} ${choisi}`}>
                 <div className="flex items-center gap-3">
-                  <ImageProduit p={p} taille={56} />
-                  <div className="min-w-0">
-                    <p className="font-medium leading-tight">{p.nom}</p>
+                  <ImageProduit p={p} taille={48} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold leading-snug text-encre-900">{p.nom}</p>
                     {infoStock}
                   </div>
+                  {dansPanier > 0 && <span className="montant badge-ok">{texteStock(dansPanier, p)}</span>}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {boutons.map((b) => (
                     <button key={b.cle} disabled={!tient(p, b.u, b.q)} onClick={() => ajouter(p.id, b.u, b.q)}
-                      className="btn-sec flex min-w-0 flex-col items-center gap-0 px-1 py-1.5 text-sm disabled:opacity-40">
-                      <span className="max-w-full truncate font-semibold">{b.haut}</span>
-                      <span className="whitespace-nowrap text-xs text-marque-700">{b.bas}</span>
+                      className="group flex min-w-0 flex-col items-center gap-0.5 rounded-xl border border-encre-200 bg-white px-2 py-2 transition hover:border-marque-400 hover:bg-marque-50/60 active:translate-y-px disabled:pointer-events-none disabled:opacity-40">
+                      <span className="flex max-w-full items-center gap-1 truncate text-sm font-semibold text-encre-800">
+                        <Plus size={13} strokeWidth={2.6} className="shrink-0 text-marque-600" aria-hidden />{b.haut}
+                      </span>
+                      <span className="montant text-xs font-medium text-marque-700">{b.bas}</span>
                     </button>
                   ))}
                   {p.fractionnable && p.prix_vente > 0 && !montantOuvert && (
                     <button disabled={restant <= 0} onClick={() => { reinit(); setSaisieMontant({ id: p.id, valeur: "" }); }}
-                      className="btn-sec col-span-2 px-1 py-1.5 text-sm font-semibold disabled:opacity-40">
-                      💰 {t("caisse.pourMontant")}
+                      className="col-span-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-or-300 bg-or-50/60 px-2 py-2 text-sm font-semibold text-or-800 transition hover:bg-or-50 disabled:opacity-40">
+                      <Coins size={15} aria-hidden />{t("caisse.pourMontant")}
                     </button>
                   )}
                 </div>
                 {montantOuvert && (
-                  <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); ajouterMontant(p.id, valeurMontant); }}>
-                    <label className="etiquette text-xs">{t("caisse.montantClient")}</label>
-                    <div className="flex gap-1">
-                      <input autoFocus type="number" inputMode="numeric" min={1} step={1} className="champ px-2 py-1" placeholder="100"
+                  <form className="space-y-2 rounded-xl bg-or-50/70 p-3 ring-1 ring-inset ring-or-600/15" onSubmit={(e) => { e.preventDefault(); ajouterMontant(p.id, valeurMontant); }}>
+                    <label className="etiquette">{t("caisse.montantClient")}</label>
+                    <div className="flex gap-2">
+                      <input autoFocus type="number" inputMode="numeric" min={1} step={1} className="champ py-2" placeholder="100"
                         value={saisieMontant.valeur} onChange={(e) => setSaisieMontant({ id: p.id, valeur: e.target.value })} />
-                      <button className="btn px-3 py-1 text-sm" disabled={!(valeurMontant > 0)}>{t("caisse.ajouter")}</button>
-                      <button type="button" className="btn-sec px-2 py-1 text-sm" onClick={() => setSaisieMontant(null)} aria-label={t("commun.annuler")}>✕</button>
+                      <button className="btn px-3.5 py-2 text-sm" disabled={!(valeurMontant > 0)}>{t("caisse.ajouter")}</button>
+                      <button type="button" className="btn-icone h-auto w-10 border border-encre-200 bg-white" onClick={() => setSaisieMontant(null)} aria-label={t("commun.annuler")}><X size={17} aria-hidden /></button>
                     </div>
                     {valeurMontant > 0 && (
-                      <p className="text-xs text-gray-600">{t("caisse.servir", { q: texteQte(r3(valeurMontant / p.prix_vente)), u: ud || "" })}</p>
+                      <p className="text-xs font-medium text-or-800">{t("caisse.servir", { q: texteQte(r3(valeurMontant / p.prix_vente)), u: ud || "" })}</p>
                     )}
                   </form>
                 )}
@@ -209,94 +238,134 @@ export function Caisse({ produits }: { produits: P[] }) {
         </div>
       </div>
 
-      <aside className="carte h-fit space-y-3 lg:sticky lg:top-20">
-        <h2 className="font-semibold">{t("caisse.panier")}</h2>
-        {lignes.length === 0 ? (
-          <p className="text-sm text-gray-500">{t("caisse.toucher")}</p>
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {lignes.map((l) => {
-              const p = parId.get(l.id)!;
-              const u = nomUnite(p, l.u);
-              const nom = `${p.nom}${venteAuDetail(p) ? ` (${u})` : ""}`;
-              if (l.montant != null) {
+      <aside id="panier" className="scroll-mt-24 overflow-hidden rounded-2xl border border-encre-200/80 bg-white shadow-levee lg:sticky lg:top-24">
+        <div className="flex items-center justify-between gap-3 border-b border-encre-100 px-5 py-4">
+          <h2 className="flex items-center gap-2.5 font-semibold text-encre-950">
+            <ShoppingBasket size={19} className="text-marque-700" aria-hidden />{t("caisse.panier")}
+          </h2>
+          {nbArticles > 0 && <span className="montant badge-neutre">{nbArticles}</span>}
+        </div>
+        <div className="space-y-5 p-5">
+          {lignes.length === 0 ? (
+            <Vide compact icone={ShoppingBasket} texte={t("caisse.toucher")} />
+          ) : (
+            <ul className="barre-defilement-fine -mx-1 max-h-[28rem] divide-y divide-encre-100 overflow-y-auto px-1">
+              {lignes.map((l) => {
+                const p = parId.get(l.id)!;
+                const u = nomUnite(p, l.u);
+                const nom = `${p.nom}${venteAuDetail(p) ? ` (${u})` : ""}`;
+                if (l.montant != null) {
+                  return (
+                    <li key={l.cle} className="flex items-center gap-3 py-3">
+                      <ImageProduit p={p} taille={36} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-encre-900">{nom}</p>
+                        <p className="montant text-xs text-encre-500">{t("caisse.ligneMontant", { montant: fcfa(l.montant), q: texteQte(quantiteDe(l)), u: u || "" })}</p>
+                      </div>
+                      <button className="btn-icone text-encre-400 hover:bg-red-50 hover:text-red-600" title={t("caisse.retirer")} aria-label={t("caisse.retirer")}
+                        onClick={() => { reinit(); setPanier((x) => x.filter((y) => y.cle !== l.cle)); }}><Trash2 size={16} aria-hidden /></button>
+                    </li>
+                  );
+                }
+                const fraction = p.fractionnable && l.u === "detail";
+                const cons = consigneDe(l);
                 return (
-                  <li key={l.cle} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <ImageProduit p={p} taille={32} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{nom}</p>
-                      <p className="text-xs text-gray-500">{t("caisse.ligneMontant", { montant: fcfa(l.montant), q: texteQte(quantiteDe(l)), u: u || "" })}</p>
+                  <li key={l.cle} className="space-y-2 py-3">
+                    <div className="flex items-center gap-3">
+                      <ImageProduit p={p} taille={36} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-encre-900">{nom}</p>
+                        <p className="montant text-xs text-encre-500">{fcfa(prixDe(p, l.u))} × {texteQte(l.quantite)}{u ? ` ${u}` : ""}</p>
+                      </div>
                     </div>
-                    <button className="btn-sec h-8 px-2 text-xs text-red-600" onClick={() => { reinit(); setPanier((x) => x.filter((y) => y.cle !== l.cle)); }}>{t("caisse.retirer")}</button>
+                    <div className="flex items-center justify-between gap-3 ps-12">
+                      <div className="inline-flex items-center rounded-xl border border-encre-200 bg-encre-50/60 p-0.5">
+                        <button className="flex h-8 w-8 items-center justify-center rounded-lg text-encre-600 transition hover:bg-white hover:text-encre-900" onClick={() => changerQuantite(l.cle, l.quantite - 1)} aria-label="moins"><Minus size={15} strokeWidth={2.4} aria-hidden /></button>
+                        {fraction ? (
+                          <input type="number" min={0} step="any" inputMode="decimal" aria-label={t("stock.qte")}
+                            className="montant h-8 w-14 rounded-lg border-0 bg-white text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-marque-500/30" defaultValue={l.quantite} key={l.quantite}
+                            onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v)) changerQuantite(l.cle, v); }} />
+                        ) : (
+                          <span className="montant w-9 text-center text-sm font-semibold">{texteQte(l.quantite)}</span>
+                        )}
+                        <button className="flex h-8 w-8 items-center justify-center rounded-lg text-encre-600 transition hover:bg-white hover:text-encre-900 disabled:opacity-35" onClick={() => changerQuantite(l.cle, l.quantite + 1)} disabled={!tient(p, l.u, 1)} aria-label="plus"><Plus size={15} strokeWidth={2.4} aria-hidden /></button>
+                      </div>
+                      <p className="montant text-[0.9375rem] font-semibold">{fcfa(montantDe(l))}</p>
+                    </div>
+                    {cons.montant > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl bg-or-50 px-3 py-2 text-xs text-or-800 ring-1 ring-inset ring-or-600/15">
+                        <span className={`inline-flex items-center gap-1.5 ${vides[l.cle] ? "line-through opacity-60" : ""}`}>
+                          <BottleWine size={14} aria-hidden />{t("consigne.ligne", { montant: fcfa(cons.montant), detail: texteVides(cons.bouteilles, cons.casiers) })}
+                        </span>
+                        <label className="flex cursor-pointer items-center gap-1.5 font-semibold">
+                          <input type="checkbox" className="h-4 w-4" checked={Boolean(vides[l.cle])}
+                            onChange={(e) => { reinit(); setVides((v) => ({ ...v, [l.cle]: e.target.checked })); }} />
+                          {t("consigne.videsRapportes")}
+                        </label>
+                      </div>
+                    )}
                   </li>
                 );
-              }
-              const fraction = p.fractionnable && l.u === "detail";
-              const cons = consigneDe(l);
-              return (
-                <li key={l.cle} className="py-2 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <ImageProduit p={p} taille={32} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{nom}</p>
-                    <p className="text-xs text-gray-500">{fcfa(prixDe(p, l.u))} × {texteQte(l.quantite)}{u ? ` ${u}` : ""} = {fcfa(montantDe(l))}</p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button className="btn-sec h-8 w-8 p-0" onClick={() => changerQuantite(l.cle, l.quantite - 1)} aria-label="−">−</button>
-                    {fraction ? (
-                      <input type="number" min={0} step="any" inputMode="decimal" aria-label={t("stock.qte")}
-                        className="champ h-8 w-16 px-1 text-center text-sm" defaultValue={l.quantite} key={l.quantite}
-                        onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v)) changerQuantite(l.cle, v); }} />
-                    ) : (
-                      <span className="w-8 text-center">{texteQte(l.quantite)}</span>
-                    )}
-                    <button className="btn-sec h-8 w-8 p-0" onClick={() => changerQuantite(l.cle, l.quantite + 1)} disabled={!tient(p, l.u, 1)} aria-label="+">+</button>
-                  </div>
-                </div>
-                {cons.montant > 0 && (
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">
-                    <span className={vides[l.cle] ? "line-through opacity-60" : ""}>
-                      🍾 {t("consigne.ligne", { montant: fcfa(cons.montant), detail: texteVides(cons.bouteilles, cons.casiers) })}
-                    </span>
-                    <label className="flex items-center gap-1 font-medium">
-                      <input type="checkbox" className="h-4 w-4" checked={Boolean(vides[l.cle])}
-                        onChange={(e) => { reinit(); setVides((v) => ({ ...v, [l.cle]: e.target.checked })); }} />
-                      {t("consigne.videsRapportes")}
-                    </label>
-                  </div>
-                )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {totalConsigne > 0 ? (
-          <div className="space-y-1 border-t pt-3">
-            <div className="flex items-center justify-between text-sm"><span>{t("consigne.articles")}</span><span>{fcfa(total)}</span></div>
-            <div className="flex items-center justify-between text-sm text-amber-900"><span>{t("consigne.titre")}</span><span>+ {fcfa(totalConsigne)}</span></div>
-            <div className="flex items-center justify-between text-lg font-bold" data-total-a-payer><span>{t("consigne.aPayer")}</span><span>{fcfa(total + totalConsigne)}</span></div>
+              })}
+            </ul>
+          )}
+
+          <div className="space-y-2 rounded-2xl bg-encre-50 p-4">
+            {totalConsigne > 0 && (
+              <>
+                <div className="flex items-center justify-between text-sm text-encre-600"><span>{t("consigne.articles")}</span><span className="montant">{fcfa(total)}</span></div>
+                <div className="flex items-center justify-between text-sm text-or-700"><span>{t("consigne.titre")}</span><span className="montant">+ {fcfa(totalConsigne)}</span></div>
+              </>
+            )}
+            <div className="flex items-baseline justify-between gap-3" data-total-a-payer={totalConsigne > 0 ? "" : undefined}>
+              <span className="text-sm font-semibold text-encre-700">{totalConsigne > 0 ? t("consigne.aPayer") : t("commun.total")}</span>
+              <span className="montant text-[1.875rem] font-semibold leading-none text-encre-950">{fcfa(total + totalConsigne)}</span>
+            </div>
           </div>
-        ) : (
-          <div className="flex items-center justify-between border-t pt-3 text-lg font-bold">
-            <span>{t("commun.total")}</span><span>{fcfa(total)}</span>
+
+          <div>
+            <p className="etiquette">{t("commun.paiement")}</p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("commun.paiement")}>
+              {MODES_PAIEMENT.map((k) => {
+                const Icone = iconePaiement(k);
+                const sel = mode === k;
+                return (
+                  <button key={k} type="button" role="radio" aria-checked={sel} onClick={() => setMode(k)}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${sel
+                      ? "border-marque-600 bg-marque-50 text-marque-800 ring-4 ring-marque-500/10"
+                      : "border-encre-200 bg-white text-encre-600 hover:border-encre-300"}`}>
+                    <Icone size={16} strokeWidth={2} aria-hidden /><span className="truncate">{t(`paiement.${k}`)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        )}
-        <div>
-          <label className="etiquette">{t("commun.paiement")}</label>
-          <select className="champ" value={mode} onChange={(e) => setMode(e.target.value)}>
-            {MODES_PAIEMENT.map((k) => <option key={k} value={k}>{t(`paiement.${k}`)}</option>)}
-          </select>
+          <div>
+            <label className="etiquette" htmlFor="client-caisse">{mode === "credit" ? t("caisse.clientCredit") : t("caisse.clientFacultatif")}</label>
+            <input id="client-caisse" className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
+          </div>
+          {erreur && <p role="alert" className="bandeau-danger"><CircleAlert size={18} className="mt-px shrink-0" aria-hidden />{erreur}</p>}
+          {recu && <p role="status" className="bandeau-ok"><CircleCheck size={18} className="mt-px shrink-0" aria-hidden />{recu}</p>}
+          <button className="btn w-full py-3.5 text-base" disabled={lignes.length === 0 || enCours} onClick={valider}>
+            {enCours ? <><LoaderCircle size={18} className="animate-spin" aria-hidden />{t("caisse.enregistrement")}</> : t("caisse.valider")}
+          </button>
         </div>
-        <div>
-          <label className="etiquette">{mode === "credit" ? t("caisse.clientCredit") : t("caisse.clientFacultatif")}</label>
-          <input className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
-        </div>
-        {erreur && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
-        {recu && <p className="rounded-lg bg-marque-50 px-3 py-2 text-sm text-marque-700">✅ {recu}</p>}
-        <button className="btn w-full py-3 text-lg" disabled={lignes.length === 0 || enCours} onClick={valider}>
-          {enCours ? t("caisse.enregistrement") : t("caisse.valider")}
-        </button>
       </aside>
+
+      {/* Téléphone : résumé du panier toujours visible au-dessus de la barre de navigation */}
+      {nbArticles > 0 && (
+        <a href="#panier" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl bg-marque-950 px-4 py-3 text-white shadow-[0_16px_40px_-12px_rgba(6,38,25,0.6)] lg:hidden">
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
+            <ShoppingBasket size={19} aria-hidden />
+            <span className="montant absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-or-400 px-1 text-[0.6875rem] font-bold text-marque-950">{nbArticles}</span>
+          </span>
+          <span className="flex-1">
+            <span className="block text-xs text-marque-100/70">{totalConsigne > 0 ? t("consigne.aPayer") : t("commun.total")}</span>
+            <span className="montant block text-lg font-semibold leading-tight">{fcfa(total + totalConsigne)}</span>
+          </span>
+          <span className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-marque-900">{t("caisse.panier")}</span>
+        </a>
+      )}
     </div>
   );
 }

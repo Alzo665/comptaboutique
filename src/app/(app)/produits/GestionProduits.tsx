@@ -7,6 +7,8 @@ import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
 import { ChoixImage } from "./ChoixImage";
+import { EnTetePage, Vide } from "@/components/Page";
+import { PackageOpen, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { aNiveauMoyen, estFractionnableParDefaut, prixNiveau, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 export type Produit = Conditionnement & {
@@ -29,41 +31,109 @@ export function GestionProduits({ produits, valeurStock }: { produits: Produit[]
   }, [produits, recherche]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t("stock.titre")}</h1>
-          <p className="text-sm text-gray-500">{t("stock.resume", { n: produits.length, valeur: fcfa(valeurStock) })}</p>
-        </div>
-        <button className="btn" onClick={() => setEdition("nouveau")}>{t("stock.ajouter")}</button>
-      </div>
+    <div className="space-y-6">
+      <EnTetePage
+        titre={t("stock.titre")}
+        sousTitre={t("stock.resume", { n: produits.length, valeur: fcfa(valeurStock) })}
+        action={<button className="btn" onClick={() => setEdition("nouveau")}><Plus size={18} strokeWidth={2.4} aria-hidden />{t("stock.ajouter")}</button>}
+      />
 
       {edition && (
         <FormProduit key={edition === "nouveau" ? "n" : edition.id}
           produit={edition === "nouveau" ? null : edition} fermer={() => setEdition(null)} />
       )}
 
-      <input className="champ" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      <div className="relative">
+        <Search size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-encre-400" aria-hidden />
+        <input className="champ py-3 ps-11" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      </div>
 
       {filtres.length === 0 ? (
-        <p className="carte text-center text-gray-500">
-          {produits.length === 0 ? t("stock.premier") : t("commun.aucunResultat")}
-        </p>
-      ) : (
-        <div className="carte overflow-x-auto p-0">
-          <table className="tableau">
-            <thead>
-              <tr><th className="pl-4">{t("stock.colProduit")}</th><th>{t("stock.colPrixAchat")}</th><th>{t("stock.colPrixVente")}</th><th>{t("stock.colStock")}</th><th className="pr-4 text-right">{t("stock.colActions")}</th></tr>
-            </thead>
-            <tbody>
-              {filtres.map((p) => (
-                <LigneProduit key={p.id} p={p} modifier={() => setEdition(p)} />
-              ))}
-            </tbody>
-          </table>
+        <div className="carte">
+          {produits.length === 0
+            ? <Vide icone={PackageOpen} texte={t("stock.premier")} action={<button className="btn" onClick={() => setEdition("nouveau")}><Plus size={17} aria-hidden />{t("stock.ajouter")}</button>} />
+            : <Vide compact icone={Search} texte={t("commun.aucunResultat")} />}
         </div>
+      ) : (
+        <>
+        {/* Téléphone : une carte par produit */}
+        <ul className="space-y-3 md:hidden">
+          {filtres.map((p) => <CarteProduit key={p.id} p={p} modifier={() => setEdition(p)} />)}
+        </ul>
+        <div className="carte hidden overflow-hidden p-0 md:block">
+          <div className="overflow-x-auto">
+            <table className="tableau">
+              <thead>
+                <tr><th className="ps-5">{t("stock.colProduit")}</th><th>{t("stock.colPrixAchat")}</th><th>{t("stock.colPrixVente")}</th><th>{t("stock.colStock")}</th><th className="pe-5 text-end">{t("stock.colActions")}</th></tr>
+              </thead>
+              <tbody>
+                {filtres.map((p) => (
+                  <LigneProduit key={p.id} p={p} modifier={() => setEdition(p)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </>
       )}
     </div>
+  );
+}
+
+/** Version téléphone d'une ligne du stock. */
+function CarteProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
+  const fcfa = useArgent();
+  const [etat, action] = useActionState(reapprovisionner, undefined);
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (etat?.ok) ref.current?.reset(); }, [etat]);
+  const alerte = p.stock <= p.seuil_alerte;
+  const detail = venteAuDetail(p);
+  const t = useT();
+  return (
+    <li className="carte space-y-4 p-4">
+      <div className="flex items-start gap-3">
+        <ImageProduit p={p} taille={48} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold leading-snug text-encre-900">{p.nom}</p>
+          {p.categorie && <p className="text-xs text-encre-400">{p.categorie}</p>}
+          <span className={`mt-2 ${p.stock === 0 ? "badge-danger" : alerte ? "badge-alerte" : "badge-ok"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${p.stock === 0 ? "bg-red-500" : alerte ? "bg-or-500" : "bg-marque-500"}`} />
+            {texteStock(p.stock, p)}
+          </span>
+        </div>
+        <div className="flex shrink-0 -me-1.5 -mt-1.5">
+          <button className="btn-icone" onClick={modifier} aria-label={t("stock.modifier")}><Pencil size={16} aria-hidden /></button>
+          <form action={archiverProduit} onSubmit={(e) => { if (!confirm(t("stock.confirmerRetrait", { nom: p.nom }))) e.preventDefault(); }}>
+            <input type="hidden" name="id" value={p.id} />
+            <button className="btn-icone hover:bg-red-50 hover:text-red-600" aria-label={t("stock.retirer")}><Trash2 size={16} aria-hidden /></button>
+          </form>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 rounded-xl bg-encre-50 p-3 text-sm">
+        <div>
+          <p className="text-xs text-encre-500">{t("stock.colPrixAchat")}</p>
+          <p className="montant mt-0.5 text-encre-700">{detail ? fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance) : fcfa(p.prix_achat)}{(detail ? p.unite_gros : p.unite) ? <span className="font-sans text-xs text-encre-400"> / {detail ? p.unite_gros : p.unite}</span> : null}</p>
+        </div>
+        <div>
+          <p className="text-xs text-encre-500">{t("stock.colPrixVente")}</p>
+          {detail && <p className="montant mt-0.5 font-semibold">{fcfa(prixNiveau(p, "gros"))}<span className="font-sans text-xs font-normal text-encre-400"> / {p.unite_gros}</span></p>}
+          <p className="montant mt-0.5 font-semibold">{fcfa(p.prix_vente)}{p.unite ? <span className="font-sans text-xs font-normal text-encre-400"> / {p.unite}</span> : null}</p>
+        </div>
+      </div>
+      <Formulaire ref={ref} action={action} className="flex items-center gap-2">
+        <input type="hidden" name="id" value={p.id} />
+        <input name="quantite" type="number" min={p.fractionnable ? 0.001 : 1} step={p.fractionnable ? "any" : 1} inputMode={p.fractionnable ? "decimal" : "numeric"} placeholder={t("stock.qte")} className="champ py-2" required />
+        {detail && (
+          <select name="unite" className="champ w-auto py-2" aria-label={t("stock.uniteReappro")}>
+            <option value="gros">{p.unite_gros}</option>
+            {aNiveauMoyen(p) && <option value="moyen">{p.unite_moyen}</option>}
+            <option value="detail">{p.unite}</option>
+          </select>
+        )}
+        <BoutonEnvoi className="btn shrink-0 py-2"><Plus size={16} strokeWidth={2.4} aria-hidden />{t("stock.plusStock")}</BoutonEnvoi>
+      </Formulaire>
+      {etat?.erreur && <p className="text-xs text-red-600">{t(etat.erreur, etat.vars)}</p>}
+    </li>
   );
 }
 
@@ -78,52 +148,56 @@ function LigneProduit({ p, modifier }: { p: Produit; modifier: () => void }) {
   const par = (u: string) => (u ? ` / ${u}` : "");
   return (
     <tr>
-      <td className="pl-4">
-        <div className="flex items-center gap-2">
+      <td className="min-w-[14rem] ps-5">
+        <div className="flex items-center gap-3">
           <ImageProduit p={p} taille={40} />
-          <div>
-            <p className="font-medium">{p.nom}</p>
-            {p.categorie && <p className="text-xs text-gray-400">{p.categorie}</p>}
+          <div className="min-w-0">
+            <p className="font-semibold text-encre-900">{p.nom}</p>
+            {p.categorie && <p className="text-xs text-encre-400">{p.categorie}</p>}
           </div>
         </div>
       </td>
-      <td className="whitespace-nowrap">
-        {detail ? <>{fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance)}{par(p.unite_gros)}</> : <>{fcfa(p.prix_achat)}{par(p.unite)}</>}
+      <td className="montant text-encre-600">
+        {detail ? <>{fcfa(p.prix_achat_gros ?? p.prix_achat * p.contenance)}<span className="font-sans text-xs text-encre-400">{par(p.unite_gros)}</span></> : <>{fcfa(p.prix_achat)}<span className="font-sans text-xs text-encre-400">{par(p.unite)}</span></>}
       </td>
-      <td className="whitespace-nowrap">
-        {detail && <p>{fcfa(prixNiveau(p, "gros"))}{par(p.unite_gros)}</p>}
-        {aNiveauMoyen(p) && <p>{fcfa(prixNiveau(p, "moyen"))}{par(p.unite_moyen!)}</p>}
-        <p>{fcfa(p.prix_vente)}{par(p.unite)}</p>
+      <td className="montant space-y-0.5 font-semibold text-encre-900">
+        {detail && <p>{fcfa(prixNiveau(p, "gros"))}<span className="font-sans text-xs font-normal text-encre-400">{par(p.unite_gros)}</span></p>}
+        {aNiveauMoyen(p) && <p>{fcfa(prixNiveau(p, "moyen"))}<span className="font-sans text-xs font-normal text-encre-400">{par(p.unite_moyen!)}</span></p>}
+        <p>{fcfa(p.prix_vente)}<span className="font-sans text-xs font-normal text-encre-400">{par(p.unite)}</span></p>
       </td>
       <td>
-        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${p.stock === 0 ? "bg-red-100 text-red-700" : alerte ? "bg-amber-100 text-amber-700" : "bg-marque-50 text-marque-700"}`}>
+        <span className={p.stock === 0 ? "badge-danger" : alerte ? "badge-alerte" : "badge-ok"}>
+          <span className={`h-1.5 w-1.5 rounded-full ${p.stock === 0 ? "bg-red-500" : alerte ? "bg-or-500" : "bg-marque-500"}`} />
           {texteStock(p.stock, p)}
         </span>
-        {detail && <p className="mt-1 text-xs text-gray-400">
+        {detail && <p className="mt-1.5 text-xs text-encre-400">
           {aNiveauMoyen(p)
             ? `${t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance / p.contenance_moyen!, detail: p.unite_moyen! })} · ${t("stock.contenanceCourte", { gros: p.unite_moyen!, n: p.contenance_moyen!, detail: p.unite })}`
             : t("stock.contenanceCourte", { gros: p.unite_gros, n: p.contenance, detail: p.unite })}
         </p>}
-        {etat?.erreur && <p className="text-xs text-red-600">{t(etat.erreur, etat.vars)}</p>}
+        {etat?.erreur && <p className="mt-1 text-xs text-red-600">{t(etat.erreur, etat.vars)}</p>}
       </td>
-      <td className="pr-4">
-        <div className="flex flex-wrap justify-end gap-2">
-          <Formulaire ref={ref} action={action} className="flex gap-1">
+      <td className="pe-5">
+        <div className="flex items-center justify-end gap-1.5">
+          <Formulaire ref={ref} action={action} className="flex items-center gap-1 rounded-xl border border-encre-200 bg-encre-50/60 p-1">
             <input type="hidden" name="id" value={p.id} />
-            <input name="quantite" type="number" min={p.fractionnable ? 0.001 : 1} step={p.fractionnable ? "any" : 1} inputMode={p.fractionnable ? "decimal" : "numeric"} placeholder={t("stock.qte")} className="champ w-16 px-2 py-1 text-sm" required />
+            <input name="quantite" type="number" min={p.fractionnable ? 0.001 : 1} step={p.fractionnable ? "any" : 1} inputMode={p.fractionnable ? "decimal" : "numeric"} placeholder={t("stock.qte")}
+              className="h-8 w-16 rounded-lg border-0 bg-white px-2 text-sm shadow-carte outline-none focus:ring-2 focus:ring-marque-500/30" required />
             {detail && (
-              <select name="unite" className="champ w-auto px-1 py-1 text-sm" aria-label={t("stock.uniteReappro")}>
+              <select name="unite" className="h-8 cursor-pointer rounded-lg border-0 bg-white px-1.5 text-sm shadow-carte outline-none" aria-label={t("stock.uniteReappro")}>
                 <option value="gros">{p.unite_gros}</option>
                 {aNiveauMoyen(p) && <option value="moyen">{p.unite_moyen}</option>}
                 <option value="detail">{p.unite}</option>
               </select>
             )}
-            <BoutonEnvoi className="btn-sec px-2 py-1 text-sm">{t("stock.plusStock")}</BoutonEnvoi>
+            <BoutonEnvoi className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-marque-600 px-2.5 text-xs font-semibold text-white transition hover:bg-marque-700 disabled:opacity-50">
+              <Plus size={14} strokeWidth={2.6} aria-hidden />{t("stock.plusStock")}
+            </BoutonEnvoi>
           </Formulaire>
-          <button className="btn-sec px-2 py-1 text-sm" onClick={modifier}>{t("stock.modifier")}</button>
+          <button className="btn-icone" onClick={modifier} title={t("stock.modifier")} aria-label={t("stock.modifier")}><Pencil size={16} aria-hidden /></button>
           <form action={archiverProduit} onSubmit={(e) => { if (!confirm(t("stock.confirmerRetrait", { nom: p.nom }))) e.preventDefault(); }}>
             <input type="hidden" name="id" value={p.id} />
-            <button className="px-2 py-1 text-sm text-red-600 hover:underline">{t("stock.retirer")}</button>
+            <button className="btn-icone hover:bg-red-50 hover:text-red-600" title={t("stock.retirer")} aria-label={t("stock.retirer")}><Trash2 size={16} aria-hidden /></button>
           </form>
         </div>
       </td>
@@ -172,8 +246,11 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
     : { stock: produit?.stock ?? 0, seuil: produit?.seuil_alerte ?? 5, prixAchat: produit?.prix_achat ?? "", prixVente: produit?.prix_vente ?? "" };
 
   return (
-    <Formulaire action={action} className="carte grid gap-3 sm:grid-cols-2">
-      <h2 className="font-semibold sm:col-span-2">{produit ? t("stock.modifierTitre") : t("stock.nouveauTitre")}</h2>
+    <Formulaire action={action} className="carte grid gap-x-4 gap-y-5 border-marque-200 p-5 shadow-levee ring-4 ring-marque-500/5 sm:grid-cols-2 sm:p-7">
+      <div className="flex items-center justify-between gap-3 sm:col-span-2">
+        <h2 className="font-display text-xl font-semibold tracking-titre">{produit ? t("stock.modifierTitre") : t("stock.nouveauTitre")}</h2>
+        <button type="button" className="btn-icone" onClick={fermer} aria-label={t("commun.fermer")}><X size={18} aria-hidden /></button>
+      </div>
       {produit && <input type="hidden" name="id" value={produit.id} />}
       <div>
         <label className="etiquette">{t("commun.nom")}</label>
@@ -185,11 +262,11 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
       </div>
       <ChoixImage produit={produit} nom={nomSaisi} />
 
-      <label className="flex items-start gap-3 rounded-lg border border-marque-200 bg-marque-50 p-3 sm:col-span-2">
-        <input type="checkbox" name="detail" checked={detail} onChange={(e) => setDetail(e.target.checked)} className="mt-1 h-5 w-5" />
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-marque-200 bg-marque-50/70 p-4 transition hover:bg-marque-50 sm:col-span-2">
+        <input type="checkbox" name="detail" checked={detail} onChange={(e) => setDetail(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer" />
         <span>
-          <span className="block font-medium">{t("stock.vendDetail")}</span>
-          <span className="block text-sm text-gray-600">{t("stock.vendDetailAide")}</span>
+          <span className="block font-semibold text-encre-900">{t("stock.vendDetail")}</span>
+          <span className="mt-0.5 block text-sm leading-relaxed text-encre-500">{t("stock.vendDetailAide")}</span>
         </span>
       </label>
 
@@ -204,11 +281,11 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
             <label className="etiquette">{t("stock.uniteDetail")}</label>
             <input name="unite" required maxLength={20} list="unites-courantes" value={unite} onChange={(e) => changerUnite(e.target.value)} className="champ" placeholder={t("stock.exempleDetail")} />
           </div>
-          <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
-            <input type="checkbox" name="moyen" checked={moyen} onChange={(e) => setMoyen(e.target.checked)} className="mt-1 h-5 w-5" />
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-encre-200 p-4 transition hover:bg-encre-50/70 sm:col-span-2">
+            <input type="checkbox" name="moyen" checked={moyen} onChange={(e) => setMoyen(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer" />
             <span>
-              <span className="block font-medium">{t("stock.niveauMoyen")}</span>
-              <span className="block text-sm text-gray-600">{t("stock.niveauMoyenAide")}</span>
+              <span className="block font-semibold text-encre-900">{t("stock.niveauMoyen")}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-encre-500">{t("stock.niveauMoyenAide")}</span>
             </span>
           </label>
           {moyen ? (
@@ -268,8 +345,8 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
             <label className="etiquette">{t("stock.seuilGros", { gros })}</label>
             <input name="seuilGros" type="number" min={0} required defaultValue={initDetail.seuilGros} className="champ" />
           </div>
-          {produit && !avaitDetail && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">{t("stock.verifierConversion", { gros })}</p>}
-          <p className="text-sm text-gray-500 sm:col-span-2">{t("stock.aideDetail", { gros, detail: det })}</p>
+          {produit && !avaitDetail && <p className="bandeau-alerte sm:col-span-2">{t("stock.verifierConversion", { gros })}</p>}
+          <p className="text-sm leading-relaxed text-encre-500 sm:col-span-2">{t("stock.aideDetail", { gros, detail: det })}</p>
         </Fragment>
       ) : (
         <Fragment key="simple">
@@ -295,18 +372,18 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
           </div>
         </Fragment>
       )}
-      <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
-        <input type="checkbox" name="fractionnable" checked={fraction} onChange={(e) => { setFraction(e.target.checked); setFractionTouchee(true); }} className="mt-1 h-5 w-5" />
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-encre-200 p-4 transition hover:bg-encre-50/70 sm:col-span-2">
+        <input type="checkbox" name="fractionnable" checked={fraction} onChange={(e) => { setFraction(e.target.checked); setFractionTouchee(true); }} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer" />
         <span>
-          <span className="block font-medium">{t("stock.fractionnable", { u: unite.trim() || t("stock.exempleDetail") })}</span>
-          <span className="block text-sm text-gray-600">{t("stock.fractionnableAide")}</span>
+          <span className="block font-semibold text-encre-900">{t("stock.fractionnable", { u: unite.trim() || t("stock.exempleDetail") })}</span>
+          <span className="mt-0.5 block text-sm leading-relaxed text-encre-500">{t("stock.fractionnableAide")}</span>
         </span>
       </label>
-      <label className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 sm:col-span-2">
-        <input type="checkbox" name="aConsigne" checked={aConsigne} onChange={(e) => setAConsigne(e.target.checked)} className="mt-1 h-5 w-5" />
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-encre-200 p-4 transition hover:bg-encre-50/70 sm:col-span-2">
+        <input type="checkbox" name="aConsigne" checked={aConsigne} onChange={(e) => setAConsigne(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer" />
         <span>
-          <span className="block font-medium">{t("consigne.produit")}</span>
-          <span className="block text-sm text-gray-600">{t("consigne.produitAide")}</span>
+          <span className="block font-semibold text-encre-900">{t("consigne.produit")}</span>
+          <span className="mt-0.5 block text-sm leading-relaxed text-encre-500">{t("consigne.produitAide")}</span>
         </span>
       </label>
       {aConsigne && (
@@ -324,10 +401,10 @@ function FormProduit({ produit, fermer }: { produit: Produit | null; fermer: () 
         </Fragment>
       )}
       <datalist id="unites-courantes">{UNITES_COURANTES.map((u) => <option key={u} value={u} />)}</datalist>
-      <div className="sm:col-span-2"><Message etat={etat} /></div>
-      <div className="flex gap-2 sm:col-span-2">
-        <BoutonEnvoi>{t("commun.enregistrer")}</BoutonEnvoi>
+      <div className="empty:hidden sm:col-span-2"><Message etat={etat} /></div>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-encre-100 pt-5 sm:col-span-2">
         <button type="button" className="btn-sec" onClick={fermer}>{t("commun.annuler")}</button>
+        <BoutonEnvoi>{t("commun.enregistrer")}</BoutonEnvoi>
       </div>
     </Formulaire>
   );

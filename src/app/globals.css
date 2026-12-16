@@ -2,20 +2,110 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-encre-50 font-sans text-encre-900 antialiased; font-feature-settings: "ss01", "cv11"; }
+  h1, h2, h3 { @apply text-encre-950; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { @apply bg-marque-200 text-marque-950; }
+  :focus-visible { @apply outline-none ring-2 ring-marque-500 ring-offset-2 ring-offset-encre-50; }
+  input[type="checkbox"] { @apply accent-marque-600; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+}
+
 @layer components {
-  .carte { @apply rounded-xl border border-gray-200 bg-white p-4 shadow-sm; }
-  .champ { @apply w-full rounded-lg border border-gray-300 px-3 py-2 text-base outline-none focus:border-marque-500 focus:ring-2 focus:ring-marque-100; }
-  .etiquette { @apply mb-1 block text-sm font-medium text-gray-700; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marque-600 px-4 py-2 font-medium text-white hover:bg-marque-700 disabled:opacity-50; }
-  .btn-sec { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50; }
+  /* Surfaces */
+  .carte { @apply rounded-2xl border border-encre-200/80 bg-white p-5 shadow-carte; }
+  .carte-lien { @apply carte transition duration-150 hover:-translate-y-px hover:border-marque-300 hover:shadow-levee; }
+
+  /* Titres de page et de section */
+  .titre-page { @apply font-display text-[1.75rem] font-semibold leading-tight tracking-titre text-encre-950 sm:text-[2rem]; }
+  .sous-titre-page { @apply mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-encre-500; }
+  .titre-section { @apply text-[0.9375rem] font-semibold tracking-tight text-encre-900; }
+  .surtitre { @apply text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-encre-400; }
+
+  /* Chiffres */
+  .montant { @apply whitespace-nowrap font-chiffres tabular-nums tracking-tight; }
+
+  /* Formulaires */
+  .champ {
+    @apply block w-full rounded-xl border border-encre-200 bg-white px-3.5 py-2.5 text-[0.9375rem] text-encre-900
+      shadow-[0_1px_0_rgba(29,27,23,0.03)] outline-none transition placeholder:text-encre-300
+      hover:border-encre-300 focus:border-marque-500 focus:ring-4 focus:ring-marque-500/10
+      disabled:bg-encre-50 disabled:text-encre-400;
+  }
+  select.champ {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237d7668' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.85rem center;
+  }
+  [dir="rtl"] select.champ { @apply pl-10 pr-3.5; background-position: left 0.85rem center; }
+  .etiquette { @apply mb-1.5 block text-[0.8125rem] font-medium text-encre-700; }
+  .aide { @apply mt-1.5 text-xs leading-relaxed text-encre-500; }
+
+  /* Boutons */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl bg-marque-600 px-4 py-2.5 text-[0.9375rem]
+      font-semibold text-white shadow-bouton transition hover:bg-marque-700 active:translate-y-px
+      disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-sec {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl border border-encre-200 bg-white px-4 py-2.5
+      text-[0.9375rem] font-semibold text-encre-800 shadow-[0_1px_2px_rgba(29,27,23,0.05)] transition
+      hover:border-encre-300 hover:bg-encre-50 active:translate-y-px disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-fantome {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium
+      text-encre-500 transition hover:bg-encre-100 hover:text-encre-900;
+  }
+  .btn-danger {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium
+      text-red-600 transition hover:bg-red-50 hover:text-red-700;
+  }
+  .btn-icone {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-encre-400 transition
+      hover:bg-encre-100 hover:text-encre-800;
+  }
+  .lien { @apply font-semibold text-marque-700 underline-offset-4 transition hover:text-marque-800 hover:underline; }
+
+  /* Pastilles d'état */
+  .badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .badge-ok { @apply badge bg-marque-50 text-marque-700 ring-1 ring-inset ring-marque-600/15; }
+  .badge-alerte { @apply badge bg-or-50 text-or-700 ring-1 ring-inset ring-or-600/20; }
+  .badge-danger { @apply badge bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/15; }
+  .badge-neutre { @apply badge bg-encre-100 text-encre-600; }
+
+  /* Bandeaux d'information */
+  .bandeau { @apply flex items-start gap-3 rounded-xl px-4 py-3 text-sm leading-relaxed; }
+  .bandeau-ok { @apply bandeau bg-marque-50 text-marque-800 ring-1 ring-inset ring-marque-600/15; }
+  .bandeau-alerte { @apply bandeau bg-or-50 text-or-800 ring-1 ring-inset ring-or-600/20; }
+  .bandeau-danger { @apply bandeau bg-red-50 text-red-800 ring-1 ring-inset ring-red-600/15; }
+  .bandeau-info { @apply bandeau bg-encre-100/70 text-encre-700; }
+
+  /* Tableaux */
   .tableau { @apply w-full text-left text-sm; }
-  .tableau th { @apply border-b border-gray-200 px-2 py-2 font-medium text-gray-500; }
-  .tableau td { @apply border-b border-gray-100 px-2 py-2; }
+  .tableau :where(th) { @apply whitespace-nowrap border-b border-encre-200 bg-encre-50/70 px-3 py-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-encre-500; }
+  .tableau :where(td) { @apply border-b border-encre-100 px-3 py-3 align-middle; }
+  .tableau :where(tbody tr) { @apply transition-colors hover:bg-encre-50/60; }
+  .tableau :where(tbody tr:last-child td) { @apply border-b-0; }
+  [dir="rtl"] .tableau { @apply text-right; }
+}
+
+@layer utilities {
+  .fond-grille {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .barre-defilement-fine { scrollbar-width: thin; scrollbar-color: theme("colors.encre.300") transparent; }
 }
 
 /* Impression (inventaire) : seulement le contenu de la page */
 @media print {
   header, nav, .pas-imprimer { display: none !important; }
   body { background: white; }
-  .carte { box-shadow: none; }
+  main { padding: 0 !important; max-width: none !important; }
+  .carte { box-shadow: none; border-color: #d4d0c6; break-inside: avoid; }
 }

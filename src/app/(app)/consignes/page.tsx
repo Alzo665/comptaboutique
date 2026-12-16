@@ -4,6 +4,8 @@ import { exigerSession } from "@/lib/session";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
+import { ArrowRight, BottleWine, Boxes, History, Coins, PackageOpen, Table2 } from "lucide-react";
+import { EnTetePage, Stat, TitreSection, Valeur, Vide } from "@/components/Page";
 import { RetourVides, type ProduitConsigne } from "./RetourVides";
 
 export const dynamic = "force-dynamic";
@@ -30,84 +32,82 @@ export default async function PageConsignes() {
   const totalCasiers = produits.reduce((a, p) => a + p.casiers, 0);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">🍾 {t("consigne.titrePage")}</h1>
-        <p className="mt-1 text-sm text-gray-600">{t("consigne.explication")}</p>
-      </div>
+    <div className="space-y-8">
+      <EnTetePage titre={t("consigne.titrePage")} sousTitre={t("consigne.explication")} />
 
       {produits.length === 0 ? (
-        <div className="carte space-y-2 text-sm text-gray-600">
-          <p>{t("consigne.aucunProduit")}</p>
-          <Link href="/produits" className="font-semibold text-marque-700">{t("consigne.allerStock")} →</Link>
+        <div className="carte">
+          <Vide icone={BottleWine} texte={t("consigne.aucunProduit")}
+            action={<Link href="/produits" className="btn-sec">{t("consigne.allerStock")}<ArrowRight size={16} className="rtl:rotate-180" aria-hidden /></Link>} />
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="carte col-span-2 sm:col-span-1">
-              <p className="text-sm text-gray-500">{t("consigne.argentGarde")}</p>
-              <p className="text-2xl font-bold text-amber-800" data-argent-consigne>{fcfa(totalArgent)}</p>
-              <p className="text-xs text-gray-500">{t("consigne.argentAide")}</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <div className="col-span-2 sm:col-span-1" data-argent-consigne-carte>
+              <Stat libelle={t("consigne.argentGarde")} valeur={<span data-argent-consigne><Valeur v={fcfa(totalArgent)} /></span>} detail={t("consigne.argentAide")} icone={Coins} teinte="or" ton="or" className="h-full" />
             </div>
-            <div className="carte">
-              <p className="text-sm text-gray-500">{t("consigne.bouteillesDehors")}</p>
-              <p className="text-2xl font-bold" data-bouteilles-dehors>{totalBouteilles}</p>
-            </div>
-            <div className="carte">
-              <p className="text-sm text-gray-500">{t("consigne.casiersDehors")}</p>
-              <p className="text-2xl font-bold" data-casiers-dehors>{totalCasiers}</p>
-            </div>
+            <Stat libelle={t("consigne.bouteillesDehors")} valeur={<span data-bouteilles-dehors>{totalBouteilles}</span>} icone={BottleWine} teinte="ciel" />
+            <Stat libelle={t("consigne.casiersDehors")} valeur={<span data-casiers-dehors>{totalCasiers}</span>} icone={Boxes} teinte="encre" />
           </div>
 
-          <RetourVides produits={produits.filter((p) => p.bouteilles > 0 || p.casiers > 0)} />
+          <div className="grid items-start gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-6">
+            <RetourVides produits={produits.filter((p) => p.bouteilles > 0 || p.casiers > 0)} />
 
-          <section className="carte overflow-x-auto">
-            <h2 className="mb-3 font-semibold">{t("consigne.parProduit")}</h2>
-            <table className="tableau">
-              <thead><tr><th>{t("stock.colProduit")}</th><th>{t("consigne.tarif")}</th><th className="text-right">{t("consigne.colBouteilles")}</th><th className="text-right">{t("consigne.colCasiers")}</th><th className="text-right">{t("consigne.colArgent")}</th></tr></thead>
-              <tbody>
-                {produits.map((p) => (
-                  <tr key={p.id}>
-                    <td className="font-medium">{p.nom}</td>
-                    <td className="whitespace-nowrap text-sm text-gray-600">
-                      {p.consigne ? `${fcfa(p.consigne)} / ${p.unite || t("stock.exempleDetail")}` : ""}
-                      {p.consigne_gros ? <span className="block">{fcfa(p.consigne_gros)} / {p.unite_gros}</span> : null}
-                    </td>
-                    <td className="text-right">{p.bouteilles}</td>
-                    <td className="text-right">{p.casiers}</td>
-                    <td className="whitespace-nowrap text-right font-medium">{fcfa(p.encaisse)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+            <section className="carte overflow-hidden p-0">
+              <div className="px-5 pt-5"><TitreSection titre={t("consigne.parProduit")} icone={Table2} /></div>
+              <div className="overflow-x-auto">
+                <table className="tableau">
+                  <thead><tr><th className="ps-5">{t("stock.colProduit")}</th><th>{t("consigne.tarif")}</th><th className="text-end">{t("consigne.colBouteilles")}</th><th className="text-end">{t("consigne.colCasiers")}</th><th className="pe-5 text-end">{t("consigne.colArgent")}</th></tr></thead>
+                  <tbody>
+                    {produits.map((p) => (
+                      <tr key={p.id}>
+                        <td className="ps-5 font-semibold text-encre-900">{p.nom}</td>
+                        <td className="whitespace-nowrap font-chiffres text-sm tabular-nums text-encre-500">
+                          {p.consigne ? `${fcfa(p.consigne)} / ${p.unite || t("stock.exempleDetail")}` : ""}
+                          {p.consigne_gros ? <span className="block">{fcfa(p.consigne_gros)} / {p.unite_gros}</span> : null}
+                        </td>
+                        <td className="montant text-end">{p.bouteilles}</td>
+                        <td className="montant text-end">{p.casiers}</td>
+                        <td className="montant pe-5 text-end font-semibold text-or-700">{fcfa(p.encaisse)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
 
-          <section className="carte overflow-x-auto">
-            <h2 className="mb-3 font-semibold">{t("consigne.historique")}</h2>
+          <section className="carte overflow-hidden p-0">
+            <div className="px-5 pt-5"><TitreSection titre={t("consigne.historique")} icone={History} /></div>
             {mouvements.length === 0 ? (
-              <p className="text-sm text-gray-500">{t("consigne.aucunMouvement")}</p>
+              <Vide compact icone={PackageOpen} texte={t("consigne.aucunMouvement")} />
             ) : (
-              <table className="tableau">
-                <thead><tr><th>{t("commun.date")}</th><th>{t("stock.colProduit")}</th><th>{t("consigne.colMouvement")}</th><th>{t("commun.client")}</th><th className="text-right">{t("consigne.colArgent")}</th></tr></thead>
-                <tbody>
-                  {mouvements.map((m) => (
-                    <tr key={m.id}>
-                      <td className="whitespace-nowrap text-sm text-gray-500">{dateHeure(m.created_at)}</td>
-                      <td>{m.nom_produit}</td>
-                      <td className="text-sm">
-                        {m.type === "encaissee" ? t("consigne.sortie") : t("consigne.retour")}
-                        {" : "}
-                        {[m.bouteilles > 0 ? t("consigne.nBouteilles", { n: m.bouteilles }) : "", m.casiers > 0 ? t("consigne.nCasiers", { n: m.casiers }) : ""].filter(Boolean).join(" + ")}
-                        {m.vente_id ? <span className="text-gray-400"> (#{m.vente_id})</span> : null}
-                      </td>
-                      <td className="text-sm">{m.client ?? ""}</td>
-                      <td className={`whitespace-nowrap text-right font-medium ${m.type === "encaissee" ? "text-marque-700" : "text-red-700"}`}>
-                        {m.type === "encaissee" ? "+" : "−"} {fcfa(m.montant)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="overflow-x-auto">
+                <table className="tableau">
+                  <thead><tr><th className="ps-5">{t("commun.date")}</th><th>{t("stock.colProduit")}</th><th>{t("consigne.colMouvement")}</th><th>{t("commun.client")}</th><th className="pe-5 text-end">{t("consigne.colArgent")}</th></tr></thead>
+                  <tbody>
+                    {mouvements.map((m) => (
+                      <tr key={m.id}>
+                        <td className="whitespace-nowrap ps-5 font-chiffres text-sm tabular-nums text-encre-500">{dateHeure(m.created_at)}</td>
+                        <td className="font-medium text-encre-900">{m.nom_produit}</td>
+                        <td className="text-sm">
+                          <span className={m.type === "encaissee" ? "badge-alerte" : "badge-ok"}>
+                            {m.type === "encaissee" ? t("consigne.sortie") : t("consigne.retour")}
+                          </span>
+                          <span className="ms-2 text-encre-600">
+                            {[m.bouteilles > 0 ? t("consigne.nBouteilles", { n: m.bouteilles }) : "", m.casiers > 0 ? t("consigne.nCasiers", { n: m.casiers }) : ""].filter(Boolean).join(" + ")}
+                          </span>
+                          {m.vente_id ? <span className="ms-1 font-mono text-xs text-encre-400">#{m.vente_id}</span> : null}
+                        </td>
+                        <td className="text-sm text-encre-700">{m.client ?? ""}</td>
+                        <td className={`montant pe-5 text-end font-semibold ${m.type === "encaissee" ? "text-marque-700" : "text-red-600"}`}>
+                          {m.type === "encaissee" ? "+" : "−"} {fcfa(m.montant)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </>

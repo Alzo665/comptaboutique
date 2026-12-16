@@ -2,45 +2,49 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { ArrowLeft, Info } from "lucide-react";
 import { reinitialiserMotDePasse } from "../actions/compte";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
-import { SelecteurLangue, useT } from "@/components/Langue";
+import { useT } from "@/components/Langue";
+import { CadreAuth } from "@/components/CadreAuth";
 
 export default function MotDePasseOublie() {
   const [etat, action] = useActionState(reinitialiserMotDePasse, undefined);
   const t = useT();
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-10">
-      <SelecteurLangue className="mb-8 self-end" />
-      <h1 className="mb-1 text-2xl font-bold">{t("oubli.titre")}</h1>
-      <p className="mb-6 text-gray-600">{t("oubli.explication")}</p>
-      <Formulaire action={action} className="space-y-4">
-        <div>
-          <label className="etiquette" htmlFor="telephone">{t("commun.telephone")}</label>
-          <input id="telephone" name="telephone" type="tel" required className="champ" placeholder="77 123 45 67" />
-        </div>
-        <div>
-          <label className="etiquette" htmlFor="code">{t("oubli.code")}</label>
-          <input id="code" name="code" required autoCapitalize="characters" autoComplete="off"
-            className="champ font-mono uppercase tracking-widest" placeholder="XXXX-XXXX" />
+    <CadreAuth
+      titre={t("oubli.titre")}
+      sousTitre={t("oubli.explication")}
+      pied={
+        <Link href="/connexion" className="inline-flex items-center gap-2 font-semibold text-encre-700 transition hover:text-encre-950">
+          <ArrowLeft size={16} className="rtl:rotate-180" aria-hidden />{t("oubli.retour")}
+        </Link>
+      }
+    >
+      <Formulaire action={action} className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="etiquette" htmlFor="telephone">{t("commun.telephone")}</label>
+            <input id="telephone" name="telephone" type="tel" inputMode="tel" required className="champ" placeholder="77 123 45 67" />
+          </div>
+          <div>
+            <label className="etiquette" htmlFor="code">{t("oubli.code")}</label>
+            <input id="code" name="code" required autoCapitalize="characters" autoComplete="off"
+              className="champ font-mono uppercase tracking-[0.2em]" placeholder="XXXX-XXXX" />
+          </div>
         </div>
         <div>
           <label className="etiquette" htmlFor="motDePasse">{t("oubli.nouveau")}</label>
-          <input id="motDePasse" name="motDePasse" type="password" required minLength={6} className="champ" />
+          <input id="motDePasse" name="motDePasse" type="password" autoComplete="new-password" required minLength={6} className="champ" />
         </div>
         <div>
           <label className="etiquette" htmlFor="confirmation">{t("oubli.confirmer")}</label>
-          <input id="confirmation" name="confirmation" type="password" required className="champ" />
+          <input id="confirmation" name="confirmation" type="password" autoComplete="new-password" required className="champ" />
         </div>
         <Message etat={etat} />
-        <BoutonEnvoi className="btn w-full">{t("oubli.bouton")}</BoutonEnvoi>
+        <BoutonEnvoi className="btn w-full py-3">{t("oubli.bouton")}</BoutonEnvoi>
+        <p className="bandeau-info"><Info size={18} className="mt-px shrink-0 text-encre-500" aria-hidden />{t("oubli.pasDeCode")}</p>
       </Formulaire>
-      <div className="mt-6 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-        {t("oubli.pasDeCode")}
-      </div>
-      <Link href="/connexion" className="mt-4 text-center text-sm font-medium text-marque-600">
-        {t("oubli.retour")}
-      </Link>
-    </main>
+    </CadreAuth>
   );
 }

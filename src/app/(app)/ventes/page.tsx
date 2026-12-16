@@ -3,6 +3,9 @@ import { exigerSession } from "@/lib/session";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
+import { History, Receipt } from "lucide-react";
+import { EnTetePage, TitreSection, Vide } from "@/components/Page";
+import { BadgePaiement } from "@/components/Paiement";
 import { Caisse, type ProduitCaisse } from "./Caisse";
 
 export const dynamic = "force-dynamic";
@@ -25,30 +28,35 @@ export default async function PageVentes() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("caisse.titre")}</h1>
+    <div className="space-y-8 sm:space-y-10">
+      <EnTetePage titre={t("caisse.titre")} />
       <Caisse produits={[...produits]} />
 
-      <section className="carte overflow-x-auto">
-        <h2 className="mb-3 font-semibold">{t("caisse.historique")}</h2>
+      <section className="carte overflow-hidden p-0">
+        <div className="px-5 pt-5"><TitreSection titre={t("caisse.historique")} icone={History} /></div>
         {ventes.length === 0 ? (
-          <p className="text-sm text-gray-500">{t("caisse.aucuneVente")}</p>
+          <Vide compact icone={Receipt} texte={t("caisse.aucuneVente")} />
         ) : (
-          <table className="tableau">
-            <thead><tr><th>{t("caisse.colNumero")}</th><th>{t("commun.date")}</th><th>{t("caisse.colArticles")}</th><th>{t("commun.client")}</th><th>{t("commun.paiement")}</th><th className="text-right">{t("commun.total")}</th></tr></thead>
-            <tbody>
-              {ventes.map((v) => (
-                <tr key={v.id}>
-                  <td className="text-gray-400">#{v.id}</td>
-                  <td className="whitespace-nowrap">{dateHeure(v.created_at)}</td>
-                  <td className="max-w-xs truncate" title={v.articles}>{v.articles}</td>
-                  <td>{v.client || "—"}</td>
-                  <td>{t(`paiement.${v.mode_paiement}`)}</td>
-                  <td className="whitespace-nowrap text-right font-medium">{fcfa(v.total)}{v.consigne > 0 && <span className="block text-xs font-normal text-gray-500">+ {t("consigne.courte")} {fcfa(v.consigne)}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="tableau">
+              <thead><tr><th className="ps-5">{t("caisse.colNumero")}</th><th>{t("commun.date")}</th><th>{t("caisse.colArticles")}</th><th>{t("commun.client")}</th><th>{t("commun.paiement")}</th><th className="pe-5 text-end">{t("commun.total")}</th></tr></thead>
+              <tbody>
+                {ventes.map((v) => (
+                  <tr key={v.id}>
+                    <td className="ps-5 font-mono text-xs text-encre-400">#{v.id}</td>
+                    <td className="whitespace-nowrap font-chiffres tabular-nums text-encre-500">{dateHeure(v.created_at)}</td>
+                    <td className="max-w-xs truncate text-encre-800" title={v.articles}>{v.articles}</td>
+                    <td className="whitespace-nowrap font-medium text-encre-800">{v.client || <span className="text-encre-300">·</span>}</td>
+                    <td><BadgePaiement mode={v.mode_paiement} libelle={t(`paiement.${v.mode_paiement}`)} /></td>
+                    <td className="pe-5 text-end">
+                      <span className="montant font-semibold">{fcfa(v.total)}</span>
+                      {v.consigne > 0 && <span className="block whitespace-nowrap text-xs text-or-700">+ {t("consigne.courte")} {fcfa(v.consigne)}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

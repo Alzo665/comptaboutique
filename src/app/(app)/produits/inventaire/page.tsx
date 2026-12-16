@@ -7,6 +7,8 @@ import { obtenirT } from "@/lib/i18n/serveur";
 import { texteStock, valeurStock } from "@/lib/unites";
 import type { Produit } from "../GestionProduits";
 import { ValeurMarchandise } from "@/components/ValeurMarchandise";
+import { ArrowLeft, ClipboardList, Layers, PackageOpen } from "lucide-react";
+import { TitreSection, Vide } from "@/components/Page";
 import { BoutonImprimer } from "./BoutonImprimer";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +35,17 @@ export default async function PageInventaire() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <Link href="/produits" className="pas-imprimer inline-flex items-center gap-2 text-sm font-semibold text-encre-500 transition hover:text-encre-900">
+        <ArrowLeft size={16} className="rtl:rotate-180" aria-hidden />{t("inv.retour")}
+      </Link>
+
+      {/* En-tête façon document officiel */}
+      <div className="flex flex-wrap items-end justify-between gap-6 border-b-2 border-encre-900 pb-6">
         <div>
-          <Link href="/produits" className="pas-imprimer text-sm text-gray-500 hover:underline">{t("inv.retour")}</Link>
-          <h1 className="text-2xl font-bold">{t("inv.titre")}</h1>
-          <p className="text-sm text-gray-500">{s.boutique} · {t("inv.le", { date: dateCourte(new Date()) })}</p>
+          <p className="surtitre">{s.boutique}</p>
+          <h1 className="mt-2 font-serif text-[2.25rem] font-semibold leading-tight tracking-tight text-encre-950 sm:text-[2.75rem]">{t("inv.titre")}</h1>
+          <p className="mt-2 font-serif text-base italic text-encre-500">{t("inv.le", { date: dateCourte(new Date()) })}</p>
         </div>
         {produits.length > 0 && <BoutonImprimer libelle={t("inv.imprimer")} />}
       </div>
@@ -46,46 +53,57 @@ export default async function PageInventaire() {
       <ValeurMarchandise achat={total.achat} vente={total.vente} nb={enStock} t={t} fcfa={fcfa} lien={false} />
 
       {produits.length === 0 ? (
-        <p className="carte text-center text-gray-500">{t("inv.vide")}</p>
+        <div className="carte"><Vide icone={PackageOpen} texte={t("inv.vide")} /></div>
       ) : (
         <>
           {parCategorie.size > 1 && (
-            <section className="carte overflow-x-auto p-0">
-              <h2 className="px-4 pt-4 font-semibold">{t("inv.categorie")}</h2>
-              <table className="tableau">
-                <thead><tr><th className="pl-4">{t("commun.categorie")}</th><th className="text-right">{t("inv.colValeurAchat")}</th><th className="pr-4 text-right">{t("inv.colValeurVente")}</th></tr></thead>
-                <tbody>
-                  {[...parCategorie].map(([c, v]) => (
-                    <tr key={c}><td className="pl-4">{c} <span className="text-xs text-gray-400">({v.nb})</span></td>
-                      <td className="whitespace-nowrap text-right">{fcfa(v.achat)}</td><td className="whitespace-nowrap pr-4 text-right">{fcfa(v.vente)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+            <section className="carte overflow-hidden p-0">
+              <div className="px-5 pt-5"><TitreSection titre={t("inv.categorie")} icone={Layers} /></div>
+              <div className="overflow-x-auto">
+                <table className="tableau">
+                  <thead><tr><th className="ps-5">{t("commun.categorie")}</th><th className="text-end">{t("inv.colValeurAchat")}</th><th className="pe-5 text-end">{t("inv.colValeurVente")}</th></tr></thead>
+                  <tbody>
+                    {[...parCategorie].map(([c, v]) => (
+                      <tr key={c}>
+                        <td className="ps-5 font-medium text-encre-800">{c} <span className="badge-neutre ms-1">{v.nb}</span></td>
+                        <td className="montant text-end text-encre-600">{fcfa(v.achat)}</td>
+                        <td className="montant pe-5 text-end font-semibold">{fcfa(v.vente)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 
-          <section className="carte overflow-x-auto p-0">
-            <table className="tableau">
-              <thead>
-                <tr><th className="pl-4">{t("stock.colProduit")}</th><th>{t("inv.colQuantite")}</th><th className="text-right">{t("inv.colValeurAchat")}</th><th className="pr-4 text-right">{t("inv.colValeurVente")}</th></tr>
-              </thead>
-              <tbody>
-                {lignes.map(({ p, achat, vente }) => (
-                  <tr key={p.id} className={p.stock === 0 ? "text-gray-400" : ""}>
-                    <td className="pl-4"><p className="font-medium">{p.nom}</p>{p.categorie && <p className="text-xs text-gray-400">{p.categorie}</p>}</td>
-                    <td className="whitespace-nowrap">{texteStock(p.stock, p)}</td>
-                    <td className="whitespace-nowrap text-right">{fcfa(achat)}</td>
-                    <td className="whitespace-nowrap pr-4 text-right">{fcfa(vente)}</td>
+          <section className="carte overflow-hidden p-0">
+            <div className="px-5 pt-5"><TitreSection titre={t("inv.titre")} icone={ClipboardList} /></div>
+            <div className="overflow-x-auto">
+              <table className="tableau">
+                <thead>
+                  <tr><th className="ps-5">{t("stock.colProduit")}</th><th>{t("inv.colQuantite")}</th><th className="text-end">{t("inv.colValeurAchat")}</th><th className="pe-5 text-end">{t("inv.colValeurVente")}</th></tr>
+                </thead>
+                <tbody>
+                  {lignes.map(({ p, achat, vente }) => (
+                    <tr key={p.id} className={p.stock === 0 ? "text-encre-400" : ""}>
+                      <td className="ps-5"><p className="font-medium">{p.nom}</p>{p.categorie && <p className="text-xs text-encre-400">{p.categorie}</p>}</td>
+                      <td className="whitespace-nowrap font-chiffres tabular-nums">{texteStock(p.stock, p)}</td>
+                      <td className="montant text-end">{fcfa(achat)}</td>
+                      <td className="montant pe-5 text-end font-semibold">{fcfa(vente)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-encre-900 bg-encre-50">
+                    <td className="ps-5 py-4 font-serif text-base font-semibold" colSpan={2}>{t("inv.total")}</td>
+                    <td className="montant py-4 text-end text-base font-semibold">{fcfa(total.achat)}</td>
+                    <td className="montant pe-5 py-4 text-end text-base font-semibold text-marque-700">{fcfa(total.vente)}</td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="font-bold"><td className="pl-4 pt-3" colSpan={2}>{t("inv.total")}</td>
-                  <td className="whitespace-nowrap pt-3 text-right">{fcfa(total.achat)}</td><td className="whitespace-nowrap pr-4 pt-3 text-right">{fcfa(total.vente)}</td></tr>
-              </tfoot>
-            </table>
+                </tfoot>
+              </table>
+            </div>
           </section>
-          <p className="text-xs text-gray-500">{t("inv.note")}</p>
+          <p className="font-serif text-sm italic leading-relaxed text-encre-500">{t("inv.note")}</p>
         </>
       )}
     </div>
