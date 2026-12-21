@@ -14,7 +14,7 @@ export default async function PageInstaller() {
       <div className="absolute end-4 top-4"><SelecteurLangue className="[&_select]:border-white/15 [&_select]:bg-white/10 [&_select]:text-white [&_svg]:text-white/60 [&_option]:text-encre-900" /></div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/pwa-icon/192" alt="" width={96} height={96} className="h-24 w-24 rounded-[22px] shadow-2xl" />
-      <h1 className="mt-6 font-display text-3xl font-semibold">ComptaBoutique</h1>
+      <h1 className="mt-6 font-display text-3xl font-semibold text-white">ComptaBoutique</h1>
       <p className="mt-2 max-w-sm text-marque-100/80">{t("pwa.pageTexte")}</p>
       <BoutonInstaller signalerInstallee className="mt-8 flex flex-col items-center [&_.btn]:bg-or-400 [&_.btn]:text-marque-950" />
       <div className="mt-10"><Logo clair /></div>
