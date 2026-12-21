@@ -4,6 +4,7 @@ import { ArrowRight, Banknote, Check, Languages, Package, ShoppingCart, Smartpho
 import { SelecteurLangue } from "@/components/Langue";
 import { Logo } from "@/components/Logo";
 import { ImageProduit } from "@/components/ImageProduit";
+import { BoutonInstaller } from "@/components/BoutonInstaller";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { LANGUES } from "@/lib/i18n";
 import { lireSession } from "@/lib/session";
@@ -56,6 +57,7 @@ export default async function Accueil() {
                   {t("accueil.connexion")}
                 </Link>
               </div>
+              <BoutonInstaller clair className="mt-4" />
               <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-marque-100/75">
                 {[t("paiement.especes"), "Wave", "Orange Money"].map((m) => (
                   <li key={m} className="inline-flex items-center gap-2"><Check size={16} className="text-or-400" aria-hidden />{m}</li>

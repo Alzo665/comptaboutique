@@ -12,6 +12,7 @@ import { exigerSession } from "@/lib/session";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { lireLangue, obtenirT } from "@/lib/i18n/serveur";
+import { BoutonInstaller } from "@/components/BoutonInstaller";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,8 @@ export default async function TableauDeBord() {
         titre={t("tdb.bonjour", { nom: s.nom.split(" ")[0] })}
         action={<Link href="/ventes" className="btn"><Plus size={18} strokeWidth={2.4} aria-hidden />{t("tdb.nouvelleVente")}</Link>}
       />
+
+      <BoutonInstaller className="-mt-2 [&>button]:border [&>button]:border-encre-200 [&>button]:bg-white [&>button]:px-4 [&>button]:py-2.5 [&>button]:text-sm [&>button]:text-encre-800" />
 
       {/* Aujourd'hui */}
       <section aria-labelledby="titre-jour">

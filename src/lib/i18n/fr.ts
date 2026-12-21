@@ -377,6 +377,23 @@ export const fr = {
   "devise.MRU": "Ouguiya (MRU)",
   "ok.deviseChangee": "Monnaie enregistrée.",
   "err.devise": "Choisissez le franc CFA ou l’ouguiya.",
+  // Installation de l'application
+  "pwa.installer": "Installer l'application",
+  "pwa.titreAide": "Installer ComptaBoutique sur votre écran d'accueil",
+  "pwa.ios1": "Ouvrez ce site dans Safari.",
+  "pwa.ios2": "Touchez le bouton Partager",
+  "pwa.ios3": "Choisissez « Sur l'écran d'accueil », puis « Ajouter ».",
+  "pwa.pc1": "Ouvrez ce site dans Chrome ou Edge.",
+  "pwa.pc2": "Cliquez sur la petite icône d'installation à droite de la barre d'adresse (un écran avec une flèche).",
+  "pwa.pc3": "Sinon : menu ⋮ → « Caster, enregistrer et partager » → « Installer ComptaBoutique ». Dans Edge : menu … → « Applications » → « Installer ce site ».",
+  "pwa.android1": "Ouvrez ce site dans Chrome.",
+  "pwa.android2": "Touchez le menu ⋮ en haut à droite.",
+  "pwa.android3": "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+  "pwa.ouvrirChrome": "Ouvrir dans Chrome",
+  "pwa.apres": "L'icône ComptaBoutique apparaît alors sur votre téléphone, comme les autres applications.",
+  "pwa.dejaInstallee": "L'application est déjà installée sur cet appareil.",
+  "pwa.ouvrir": "Ouvrir ComptaBoutique",
+  "pwa.pageTexte": "Installez l'application sur votre téléphone en un clic, gratuitement.",
 } as const;
 
 export type Cle = keyof typeof fr;

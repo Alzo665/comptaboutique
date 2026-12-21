@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   keywords: ["gestion de boutique", "logiciel boutique Sénégal", "gestion de stock", "caisse", "comptabilité boutique", "FCFA", "Wave", "Orange Money", "boutiquier", "dettes clients"],
   openGraph: { title: "ComptaBoutique", description: DESCRIPTION, url: "/", siteName: "ComptaBoutique", locale: "fr_SN", type: "website" },
   // Code de vérification Google Search Console (variable Vercel GOOGLE_SITE_VERIFICATION).
+  appleWebApp: { capable: true, title: "ComptaBoutique", statusBarStyle: "default" },
+  icons: { icon: "/icone.svg", apple: "/pwa-icon/180" },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#17804a" };
@@ -29,6 +31,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={langue} dir={LANGUES_RTL.includes(langue) ? "rtl" : "ltr"}>
       <body className="min-h-screen">
+        {/* Application installable : service worker et invitation d'installation gardée pour le bouton « Installer l'application ». */}
+        <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installation=e;dispatchEvent(new Event('installation-possible'))});addEventListener('appinstalled',function(){window.__installation=null;dispatchEvent(new Event('installation-possible'))});" }} />
         <LangueProvider langue={langue} dico={dictionnaire(langue)}>{children}</LangueProvider>
       </body>
     </html>
