@@ -9,7 +9,8 @@ type Fenetre = Window & { __installation?: Invitation | null };
 /** Rouvre la page dans Chrome (Android) depuis WhatsApp, Facebook ou un autre navigateur intégré qui ne sait pas installer. */
 function lienChrome() {
   const { host, pathname } = window.location;
-  return `intent://${host}${pathname}?installer=1#Intent;scheme=https;package=com.android.chrome;end`;
+  const retour = encodeURIComponent(`https://${host}${pathname}?installer=aide`);
+  return `intent://${host}${pathname}?installer=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${retour};end`;
 }
 
 function attendreInvitation(ms: number): Promise<Invitation | null> {
@@ -46,6 +47,8 @@ export function BoutonInstaller({ className = "", clair = false, signalerInstall
       android: /android/i.test(ua),
       integre: /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Snapchat|TikTok|WhatsApp/i.test(ua),
     });
+    // Retour de lienChrome() quand Chrome n'est pas sur le téléphone : on affiche les étapes.
+    if (new URLSearchParams(location.search).get("installer") === "aide" && !w.__installation) setAide(true);
     window.addEventListener("installation-possible", maj);
     return () => window.removeEventListener("installation-possible", maj);
   }, []);
@@ -58,14 +61,23 @@ export function BoutonInstaller({ className = "", clair = false, signalerInstall
   ) : null;
 
   async function installer() {
-    if (!invitation && appareil.android && appareil.integre) { window.location.href = lienChrome(); return; }
+    if (!invitation && appareil.android && appareil.integre) {
+      window.location.href = lienChrome();
+      setTimeout(() => setAide(true), 1500); // si rien ne s'ouvre, les étapes s'affichent
+      return;
+    }
     setAttente(true);
-    const inv = invitation ?? (appareil.ios ? null : await attendreInvitation(5000));
+    const inv = invitation ?? (appareil.ios ? null : await attendreInvitation(3000));
     setAttente(false);
     if (inv) {
-      await inv.prompt();
-      const { outcome } = await inv.userChoice;
-      if (outcome === "accepted") { (window as Fenetre).__installation = null; setInvitation(null); setDejaInstallee(true); }
+      // Une invitation ne sert qu'une fois : après un refus, on attend la suivante au lieu de réutiliser l'ancienne.
+      (window as Fenetre).__installation = null;
+      setInvitation(null);
+      try {
+        await inv.prompt();
+        const { outcome } = await inv.userChoice;
+        if (outcome === "accepted") setDejaInstallee(true);
+      } catch { setAide(true); }
       return;
     }
     setAide(true);
