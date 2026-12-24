@@ -6,7 +6,7 @@ import { Navigation } from "@/components/Navigation";
 import { SelecteurLangue } from "@/components/Langue";
 import { Logo } from "@/components/Logo";
 import { obtenirT } from "@/lib/i18n/serveur";
-import { etatAbonnement, PRIX_MENSUEL } from "@/lib/abonnement";
+import { etatAbonnement, paiementsEnAttente, PRIX_MENSUEL } from "@/lib/abonnement";
 import { fcfa } from "@/lib/format";
 import { DeviseProvider } from "@/components/Devise";
 import { obtenirDevise } from "@/lib/devise";
@@ -15,6 +15,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const s = await exigerSession();
   const t = await obtenirT();
   const abo = await etatAbonnement(s);
+  const aVerifier = abo.admin ? await paiementsEnAttente() : 0;
   const initiale = (s.nom.trim()[0] ?? "?").toUpperCase();
   return (
     <div className="pb-24 lg:pb-0">
@@ -31,8 +32,9 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <div className="flex shrink-0 items-center gap-1.5">
             <SelecteurLangue className="pas-imprimer hidden sm:inline-flex" />
             {abo.admin && (
-              <Link href="/admin" className="btn-fantome text-marque-700 hover:text-marque-800" title="Admin">
+              <Link href="/admin" className="btn-fantome relative text-marque-700 hover:text-marque-800" title="Admin">
                 <ShieldCheck size={17} aria-hidden /><span className="hidden lg:inline">Admin</span>
+                {aVerifier > 0 && <span className="absolute end-0 top-0 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white" title="Paiements à vérifier">{aVerifier}</span>}
               </Link>
             )}
             <Link href="/compte" className="btn-icone" title={t("nav.monCompte")} aria-label={t("nav.monCompte")}>

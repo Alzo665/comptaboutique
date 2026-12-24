@@ -3,6 +3,14 @@ import { sql } from "@/lib/db";
 import type { Session } from "@/lib/session";
 
 export const PRIX_MENSUEL = 3000;
+export const DUREES_MOIS = [1, 3, 6, 12] as const;
+export const MOYENS = { wave: "Wave", orange_money: "Orange Money" } as const;
+
+/** Paiements déclarés qui attendent la vérification de l'administrateur. */
+export async function paiementsEnAttente(): Promise<number> {
+  const [r] = await sql`SELECT COUNT(*)::int AS n FROM demandes_paiement WHERE statut = 'en_attente'`;
+  return r.n;
+}
 
 /** Numéro Wave / Orange Money affiché aux boutiquiers (réglage Vercel PAIEMENT_NUMERO). */
 export function numeroPaiement(): string {

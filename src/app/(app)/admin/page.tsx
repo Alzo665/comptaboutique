@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prolongerAbonnement } from "../../actions/admin";
-import { estAdmin, PRIX_MENSUEL } from "@/lib/abonnement";
+import { TraiterPaiement } from "./TraiterPaiement";
+import { estAdmin, MOYENS, PRIX_MENSUEL } from "@/lib/abonnement";
 import { sql } from "@/lib/db";
 import { dateCourte, fcfa } from "@/lib/format";
 import { exigerSession } from "@/lib/session";
@@ -16,7 +17,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const q = ((await searchParams).q ?? "").trim();
   const motif = `%${q}%`;
 
-  const [boutiques, [stats]] = await Promise.all([
+  const [boutiques, [stats], demandes] = await Promise.all([
     sql`SELECT b.id, b.nom, b.ville, b.created_at, b.abonnement_fin,
                u.nom AS proprietaire, u.telephone,
                (SELECT COUNT(*)::int FROM ventes v WHERE v.boutique_id = b.id) AS nb_ventes
@@ -29,6 +30,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                (SELECT COALESCE(SUM(montant),0)::int FROM paiements_abonnement
                 WHERE created_at >= date_trunc('month', now())) AS encaisse_mois
         FROM boutiques`,
+    sql`SELECT d.*, b.nom AS boutique, (SELECT telephone FROM utilisateurs WHERE boutique_id = b.id ORDER BY id LIMIT 1) AS compte
+        FROM demandes_paiement d JOIN boutiques b ON b.id = d.boutique_id
+        WHERE d.statut = 'en_attente' ORDER BY d.created_at LIMIT 100`,
   ]);
   const maintenant = Date.now();
 
@@ -40,6 +44,28 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <Stat libelle="Actives" valeur={<span className="font-mono">{stats.actives}</span>} icone={CircleCheck} teinte="marque" ton="pos" />
         <Stat libelle="Encaissé ce mois" valeur={fcfa(stats.encaisse_mois)} icone={Banknote} teinte="or" className="col-span-2 lg:col-span-1" />
       </div>
+
+      <section>
+        <h2 className="mb-3 font-display text-xl font-semibold tracking-titre">Paiements à vérifier ({demandes.length})</h2>
+        {demandes.length === 0 ? <p className="text-sm text-encre-500">Aucun paiement en attente.</p> : (
+          <>
+            <p className="mb-3 text-sm text-encre-600">Vérifiez d&apos;abord sur votre téléphone que l&apos;argent est arrivé. Une capture d&apos;écran ne suffit pas.</p>
+            <ul className="space-y-3">
+              {demandes.map((d) => (
+                <li key={d.id} className="carte flex flex-wrap items-start justify-between gap-4 p-5">
+                  <div className="min-w-0 space-y-1 text-sm text-encre-600">
+                    <p className="font-semibold text-encre-900">{d.boutique} · {fcfa(d.montant)} ({d.mois} mois)</p>
+                    <p>{MOYENS[d.moyen as keyof typeof MOYENS]} · envoyé par <span className="font-mono">{d.telephone}</span></p>
+                    <p className="break-all">Référence : <span className="font-mono font-semibold">{d.reference}</span></p>
+                    <p className="text-xs text-encre-400">Déclaré le {dateCourte(d.created_at)} · compte <span className="font-mono">{d.compte}</span></p>
+                  </div>
+                  <TraiterPaiement id={d.id} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <form className="flex gap-2">
         <div className="relative flex-1">
@@ -74,7 +100,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <span className="text-encre-400">inscrit le {dateCourte(b.created_at)}</span>
                   </div>
                 </div>
-                <div className="inline-flex rounded-xl border border-encre-200 bg-encre-50/60 p-1">
+                <div className="inline-flex flex-wrap rounded-xl border border-encre-200 bg-encre-50/60 p-1">
                   {[1, 3, 6, 12].map((m) => (
                     <form key={m} action={prolongerAbonnement}>
                       <input type="hidden" name="boutiqueId" value={b.id} />

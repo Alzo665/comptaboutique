@@ -109,6 +109,25 @@ CREATE TABLE IF NOT EXISTS paiements_abonnement (
 );
 CREATE INDEX IF NOT EXISTS paiements_abonnement_boutique_idx ON paiements_abonnement(boutique_id, created_at);
 
+-- Paiements déclarés par les boutiquiers : l'administrateur vérifie, puis l'abonnement reprend.
+CREATE TABLE IF NOT EXISTS demandes_paiement (
+  id          SERIAL PRIMARY KEY,
+  boutique_id INTEGER NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  mois        INTEGER NOT NULL CHECK (mois IN (1, 3, 6, 12)),
+  montant     INTEGER NOT NULL CHECK (montant > 0),
+  moyen       TEXT NOT NULL CHECK (moyen IN ('wave', 'orange_money')),
+  reference   TEXT NOT NULL CHECK (char_length(reference) BETWEEN 4 AND 60),
+  telephone   TEXT NOT NULL,
+  statut      TEXT NOT NULL DEFAULT 'en_attente' CHECK (statut IN ('en_attente', 'confirmee', 'rejetee')),
+  motif_rejet TEXT CHECK (char_length(motif_rejet) <= 300),
+  traite_le   TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Une même transaction ne sert qu'une fois (sauf si la déclaration a été refusée).
+CREATE UNIQUE INDEX IF NOT EXISTS demandes_paiement_reference_idx ON demandes_paiement(reference) WHERE statut <> 'rejetee';
+CREATE INDEX IF NOT EXISTS demandes_paiement_boutique_idx ON demandes_paiement(boutique_id, created_at);
+CREATE INDEX IF NOT EXISTS demandes_paiement_attente_idx ON demandes_paiement(created_at) WHERE statut = 'en_attente';
+
 -- Vente au détail : un produit peut se vendre en gros (sac, carton) et au détail (kg, pot).
 -- Le stock est toujours compté dans l'unité de détail ; « contenance » = nombre d'unités de détail dans 1 unité de gros.
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS unite TEXT NOT NULL DEFAULT '';

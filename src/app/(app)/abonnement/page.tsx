@@ -1,6 +1,7 @@
 import { CalendarClock, CircleAlert, CircleCheck, MessageCircle, Smartphone } from "lucide-react";
 import { BoutonCopier } from "./BoutonCopier";
-import { etatAbonnement, numeroPaiement, numeroWhatsapp, PRIX_MENSUEL } from "@/lib/abonnement";
+import { FormPaiement } from "./FormPaiement";
+import { DUREES_MOIS, etatAbonnement, MOYENS, numeroPaiement, numeroWhatsapp, PRIX_MENSUEL } from "@/lib/abonnement";
 import { sql } from "@/lib/db";
 import { dateCourte, fcfa } from "@/lib/format";
 import { obtenirT } from "@/lib/i18n/serveur";
@@ -12,9 +13,11 @@ export const dynamic = "force-dynamic";
 export default async function Abonnement() {
   const s = await exigerSession();
   const t = await obtenirT();
-  const [etat, [u]] = await Promise.all([
+  const [etat, [u], demandes] = await Promise.all([
     etatAbonnement(s),
     sql`SELECT telephone FROM utilisateurs WHERE id = ${s.utilisateurId}`,
+    sql`SELECT id, mois, montant, moyen, reference, statut, motif_rejet, created_at FROM demandes_paiement
+        WHERE boutique_id = ${s.boutiqueId} ORDER BY created_at DESC LIMIT 10`,
   ]);
   const prix = fcfa(PRIX_MENSUEL);
   const numero = numeroPaiement();
@@ -75,13 +78,37 @@ export default async function Abonnement() {
             </li>
           ))}
         </ol>
+        {numero && (
+          <div className="mt-8 border-t border-encre-100 pt-6">
+            <h3 className="font-display text-lg font-semibold tracking-titre">{t("abo.declarer")}</h3>
+            <FormPaiement durees={DUREES_MOIS.map((m) => ({ mois: m, montant: fcfa(m * PRIX_MENSUEL) }))} moyens={Object.entries(MOYENS)} />
+          </div>
+        )}
         {wa && (
           <a href={`https://wa.me/${wa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"
-            className="btn mt-8 w-full bg-[#1DA851] py-3.5 text-base hover:bg-[#178f45]">
+            className="btn mt-4 w-full bg-[#1DA851] py-3.5 text-base hover:bg-[#178f45]">
             <MessageCircle size={19} aria-hidden />{t("abo.whatsapp")}
           </a>
         )}
       </section>
+
+      {demandes.length > 0 && (
+        <section className="carte p-6 sm:p-8">
+          <h2 className="font-display text-xl font-semibold tracking-titre">{t("abo.mesPaiements")}</h2>
+          <ul className="mt-4 divide-y divide-encre-100">
+            {demandes.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold text-encre-900">{fcfa(d.montant)} · {MOYENS[d.moyen as keyof typeof MOYENS]}</p>
+                  <p className="break-all text-xs text-encre-500">{dateCourte(d.created_at)} · <span className="font-mono">{d.reference}</span></p>
+                  {d.motif_rejet && <p className="mt-1 text-xs text-red-700">{d.motif_rejet}</p>}
+                </div>
+                <span className={d.statut === "confirmee" ? "badge-ok" : d.statut === "rejetee" ? "badge-danger" : "badge-alerte"}>{t(`abo.statut.${d.statut}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
