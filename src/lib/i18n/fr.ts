@@ -408,6 +408,9 @@ export const fr = {
   "pwa.apres": "L'icône ComptaBoutique apparaît alors sur votre téléphone, comme les autres applications.",
   "pwa.dejaInstallee": "L'application est déjà installée sur cet appareil.",
   "pwa.ouvrir": "Ouvrir ComptaBoutique",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Installez l'application sur votre téléphone en un clic, gratuitement.",
 } as const;
 

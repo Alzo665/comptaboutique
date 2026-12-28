@@ -399,5 +399,8 @@ export const bm: Record<Cle, string> = {
   "pwa.apres": "ComptaBoutique taamasiyɛn bɛna bɔ i ka telefɔni kan, i n'a fɔ application tɔw.",
   "pwa.dejaInstallee": "Application donna ka kɔn ka minɛn in kan.",
   "pwa.ouvrir": "ComptaBoutique da wuli",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Application don i ka telefɔni kan ni digi kelen ye, fu.",
 };

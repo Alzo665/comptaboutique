@@ -399,5 +399,8 @@ export const wo: Record<Cle, string> = {
   "pwa.apres": "Icône ComptaBoutique dina feeñ ci sa telefon, niki yeneen application yi.",
   "pwa.dejaInstallee": "Application bi sampu na ba noppi ci jumtukaay bii.",
   "pwa.ouvrir": "Ubbi ComptaBoutique",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Sampal application bi ci sa telefon ci benn bës, te doo fey dara.",
 };

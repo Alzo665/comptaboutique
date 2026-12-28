@@ -399,5 +399,8 @@ export const ha: Record<Cle, string> = {
   "pwa.apres": "Alamar ComptaBoutique za ta bayyana a wayarka, kamar sauran manhajoji.",
   "pwa.dejaInstallee": "An riga an shigar da manhajar a wannan na'urar.",
   "pwa.ouvrir": "Buɗe ComptaBoutique",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Shigar da manhajar a wayarka da taɓawa ɗaya, kyauta.",
 };

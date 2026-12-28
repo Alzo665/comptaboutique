@@ -413,5 +413,8 @@ export const ff: Record<Cle, string> = {
   "pwa.apres": "Maandel ComptaBoutique maa feeñ e telefoŋ maa, wano application goɗɗe.",
   "pwa.dejaInstallee": "Application ndee aafaama e kaɓirgal ngal.",
   "pwa.ouvrir": "Uddit ComptaBoutique",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Aaf application ndee e telefoŋ maa e meemgol gootol, meere.",
 };

@@ -397,5 +397,8 @@ export const ar: Record<Cle, string> = {
   "pwa.apres": "تظهر عندها أيقونة ComptaBoutique على هاتفك مثل باقي التطبيقات.",
   "pwa.dejaInstallee": "التطبيق مثبت بالفعل على هذا الجهاز.",
   "pwa.ouvrir": "افتح ComptaBoutique",
+  "pwa.qrTitre": "رمز QR للتطبيق",
+  "pwa.qrTexte": "اطلب مسحه بكاميرا الهاتف: يفتح الموقع.",
+  "pwa.qrAffiche": "تنزيل الملصق للطباعة",
   "pwa.pageTexte": "ثبّت التطبيق على هاتفك بلمسة واحدة، مجانًا.",
 };

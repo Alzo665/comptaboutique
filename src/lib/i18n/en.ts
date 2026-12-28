@@ -397,5 +397,8 @@ export const en: Record<Cle, string> = {
   "pwa.apres": "The ComptaBoutique icon then appears on your phone, like your other apps.",
   "pwa.dejaInstallee": "The app is already installed on this device.",
   "pwa.ouvrir": "Open ComptaBoutique",
+  "pwa.qrTitre": "The app's QR code",
+  "pwa.qrTexte": "Have someone scan it with a phone camera: the site opens.",
+  "pwa.qrAffiche": "Download the poster to print",
   "pwa.pageTexte": "Install the app on your phone in one tap, for free.",
 };

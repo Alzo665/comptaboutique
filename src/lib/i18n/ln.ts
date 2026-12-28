@@ -399,5 +399,8 @@ export const ln: Record<Cle, string> = {
   "pwa.apres": "Elembo ya ComptaBoutique ekobima na telefone na yo, lokola ba application mosusu.",
   "pwa.dejaInstallee": "Application esili kotiama na esaleli oyo.",
   "pwa.ouvrir": "Fungolá ComptaBoutique",
+  "pwa.qrTitre": "Le code QR de l'application",
+  "pwa.qrTexte": "Faites-le scanner avec l'appareil photo d'un téléphone : le site s'ouvre.",
+  "pwa.qrAffiche": "Télécharger l'affiche à imprimer",
   "pwa.pageTexte": "Tiá application na telefone na yo na kofina mbala moko, ofele.",
 };

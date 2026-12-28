@@ -397,5 +397,8 @@ export const pt: Record<Cle, string> = {
   "pwa.apres": "O ícone do ComptaBoutique aparece então no seu telemóvel, como as outras aplicações.",
   "pwa.dejaInstallee": "A aplicação já está instalada neste aparelho.",
   "pwa.ouvrir": "Abrir o ComptaBoutique",
+  "pwa.qrTitre": "O código QR da aplicação",
+  "pwa.qrTexte": "Peça para o lerem com a câmara de um telemóvel: o site abre-se.",
+  "pwa.qrAffiche": "Descarregar o cartaz para imprimir",
   "pwa.pageTexte": "Instale a aplicação no seu telemóvel com um toque, grátis.",
 };
