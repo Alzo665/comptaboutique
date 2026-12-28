@@ -4,6 +4,7 @@ import { ArrowRight, Banknote, Check, Languages, Package, ShoppingCart, Smartpho
 import { SelecteurLangue } from "@/components/Langue";
 import { Logo } from "@/components/Logo";
 import { ImageProduit } from "@/components/ImageProduit";
+import { CarteQr } from "@/components/CarteQr";
 import { BoutonInstaller } from "@/components/BoutonInstaller";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { LANGUES } from "@/lib/i18n";
@@ -116,6 +117,7 @@ export default async function Accueil() {
 
       {/* Atouts */}
       <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-24">
+        <CarteQr t={t} className="mb-6 sm:mb-10" />
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {atouts.map(({ icone: Icone, texte, teinte }) => (
             <div key={texte} className="carte flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">

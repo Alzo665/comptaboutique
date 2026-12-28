@@ -12,6 +12,7 @@ import { exigerSession } from "@/lib/session";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { lireLangue, obtenirT } from "@/lib/i18n/serveur";
+import { CarteQr } from "@/components/CarteQr";
 import { BoutonInstaller } from "@/components/BoutonInstaller";
 
 export const dynamic = "force-dynamic";
@@ -212,6 +213,7 @@ export default async function TableauDeBord() {
           </div>
         )}
       </section>
+      <CarteQr t={t} />
     </div>
   );
 }
