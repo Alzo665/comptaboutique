@@ -84,13 +84,13 @@ export function prixNiveau(p: Conditionnement & { prix_vente: number; prix_vente
   return p.prix_vente;
 }
 
-/** Coût d'achat (FCFA) d'une quantité vendue, sans arrondi intermédiaire. */
+/** Coût d’achat (FCFA, entier) d’une quantité vendue, sans arrondi intermédiaire. */
 export function coutAchat(
   p: Conditionnement & { prix_achat: number; prix_achat_gros: number | null },
   quantite: number,
   unite: Niveau,
 ): number {
-  if (!venteAuDetail(p)) return p.prix_achat * quantite;
+  if (!venteAuDetail(p)) return Math.round(p.prix_achat * quantite);
   const parDetail = p.prix_achat_gros != null ? p.prix_achat_gros / p.contenance : p.prix_achat;
   return Math.round(parDetail * unitesDeStock(p, quantite, unite));
 }

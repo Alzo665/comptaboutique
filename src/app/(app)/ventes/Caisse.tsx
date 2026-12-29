@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { VenteVocale, type AjoutDit } from "./VenteVocale";
 import { enregistrerVente } from "../../actions/ventes";
 import { MODES_PAIEMENT } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
@@ -108,6 +109,24 @@ export function Caisse({ produits }: { produits: P[] }) {
     setSaisieMontant(null);
   }
 
+  /** Articles compris à la voix : mis dans le panier s'il reste assez de stock. Rien n'est vendu avant « Valider la vente ». */
+  function ajouterDits(dits: AjoutDit[]): string | null {
+    reinit();
+    let liste = panier;
+    let probleme: string | null = null;
+    dits.forEach((d, i) => {
+      const p = parId.get(d.id)!;
+      const q = d.montant != null ? r3(d.montant / Math.max(1, p.prix_vente)) : d.quantite;
+      if (!(q > 0) || (d.montant == null && !Number.isInteger(q) && !(p.fractionnable && d.u === "detail"))) { probleme ??= t("err.virguleInterdite"); return; }
+      if (!tient(p, d.u, q, liste)) { probleme ??= t("err.stockInsuffisant", { nom: p.nom, n: texteStock(Math.max(0, r3(p.stock - pris(p, liste))), p) }); return; }
+      if (d.montant != null) { liste = [...liste, { cle: `${d.id}:m:${Date.now()}${i}`, id: d.id, u: "detail", quantite: q, montant: d.montant }]; return; }
+      const cle = `${d.id}:${d.u}`;
+      liste = liste.some((x) => x.cle === cle) ? liste.map((x) => (x.cle === cle ? { ...x, quantite: r3(x.quantite + q) } : x)) : [...liste, { cle, id: d.id, u: d.u, quantite: q }];
+    });
+    setPanier(liste);
+    return probleme;
+  }
+
   function valider() {
     setErreur(null);
     demarrer(async () => {
@@ -144,6 +163,7 @@ export function Caisse({ produits }: { produits: P[] }) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
       <div className="space-y-4">
+        <VenteVocale produits={produits} ajouter={ajouterDits} choisirMode={setMode} choisirClient={setClient} panierVide={lignes.length === 0} />
         <div className="relative">
           <Search size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-encre-400" aria-hidden />
           <input className="champ py-3 ps-11" placeholder={t("commun.rechercherProduit")} value={recherche} onChange={(e) => setRecherche(e.target.value)} />

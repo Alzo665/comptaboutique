@@ -7,8 +7,9 @@ import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
 import { ChoixImage } from "./ChoixImage";
+import { AjoutVocal } from "./AjoutVocal";
 import { EnTetePage, Vide } from "@/components/Page";
-import { PackageOpen, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Mic, PackageOpen, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { aNiveauMoyen, estFractionnableParDefaut, prixNiveau, texteStock, UNITES_COURANTES, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
 export type Produit = Conditionnement & {
@@ -22,6 +23,7 @@ export type Produit = Conditionnement & {
 export function GestionProduits({ produits, valeurStock }: { produits: Produit[]; valeurStock: number }) {
   const fcfa = useArgent();
   const [edition, setEdition] = useState<Produit | "nouveau" | null>(null);
+  const [vocal, setVocal] = useState(false);
   const [recherche, setRecherche] = useState("");
   const t = useT();
 
@@ -35,8 +37,15 @@ export function GestionProduits({ produits, valeurStock }: { produits: Produit[]
       <EnTetePage
         titre={t("stock.titre")}
         sousTitre={t("stock.resume", { n: produits.length, valeur: fcfa(valeurStock) })}
-        action={<button className="btn" onClick={() => setEdition("nouveau")}><Plus size={18} strokeWidth={2.4} aria-hidden />{t("stock.ajouter")}</button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button className="btn" onClick={() => { setEdition(null); setVocal(true); }}><Mic size={18} strokeWidth={2.4} aria-hidden />{t("voix.charger")}</button>
+            <button className="btn-sec" onClick={() => { setVocal(false); setEdition("nouveau"); }}><Plus size={18} strokeWidth={2.4} aria-hidden />{t("stock.ajouter")}</button>
+          </div>
+        }
       />
+
+      {vocal && <AjoutVocal produits={produits} fermer={() => setVocal(false)} />}
 
       {edition && (
         <FormProduit key={edition === "nouveau" ? "n" : edition.id}

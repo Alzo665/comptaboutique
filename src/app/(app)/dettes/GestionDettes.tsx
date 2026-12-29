@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { DetteVocale } from "./DetteVocale";
 import { ajouterDette, basculerRemboursement, supprimerDette } from "../../actions/dettes";
 import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { dateCourte } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { EnTetePage, Stat, TitreSection, Vide } from "@/components/Page";
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CircleCheck, Clock, HandCoins, Phone, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CircleCheck, Clock, HandCoins, Mic, Phone, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
 
 export type Dette = {
   id: number;
@@ -31,6 +32,7 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
   const [statut, setStatut] = useState<Statut>("en_cours");
   const [recherche, setRecherche] = useState("");
   const [formOuvert, setFormOuvert] = useState(false);
+  const [vocal, setVocal] = useState(false);
   const t = useT();
 
   // Coche instantanée, confirmée ensuite par le serveur
@@ -64,9 +66,12 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
       <EnTetePage
         titre={t("dettes.titre")}
         action={
-          <button className={formOuvert ? "btn-sec" : "btn"} onClick={() => setFormOuvert((o) => !o)}>
+          <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => { setFormOuvert(false); setVocal(true); }}><Mic size={18} strokeWidth={2.4} aria-hidden />{t("voix.dettes")}</button>
+          <button className="btn-sec" onClick={() => { setVocal(false); setFormOuvert((o) => !o); }}>
             {formOuvert ? <><X size={17} aria-hidden />{t("commun.fermer")}</> : <><Plus size={18} strokeWidth={2.4} aria-hidden />{t("dettes.nouvelle")}</>}
           </button>
+          </div>
         }
       />
 
@@ -75,6 +80,7 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
         <Stat libelle={t("dettes.jeDoisFourn")} valeur={fcfa(totalFourn)} icone={ArrowUpRight} teinte="rouge" ton="neg" />
       </div>
 
+      {vocal && <DetteVocale dettes={dettes} fermer={() => setVocal(false)} />}
       {formOuvert && <FormDette typeParDefaut={onglet} />}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
