@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Banknote, Check, Languages, Package, ShoppingCart, Smartphone, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, Banknote, Check, Languages, Mic, Package, ShoppingCart, Smartphone, TrendingUp, Wallet } from "lucide-react";
 import { SelecteurLangue } from "@/components/Langue";
 import { Logo } from "@/components/Logo";
 import { ImageProduit } from "@/components/ImageProduit";
@@ -49,6 +49,9 @@ export default async function Accueil() {
                 {t("accueil.titre")}
               </h1>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-marque-100/80">{t("accueil.sousTitre")}</p>
+              <p className="mt-5 flex max-w-lg items-start gap-3 rounded-2xl border border-or-400/30 bg-or-400/10 px-4 py-3 text-base font-semibold leading-snug text-white">
+                <Mic size={20} className="mt-px shrink-0 text-or-400" aria-hidden />{t("accueil.voix")}
+              </p>
               <div className="mt-10 flex flex-col gap-3 sm:flex-row">
                 <Link href="/inscription" className="btn bg-or-400 px-6 py-3.5 text-base text-marque-950 shadow-none hover:bg-or-300">
                   {t("accueil.creer")}

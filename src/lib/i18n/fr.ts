@@ -35,6 +35,7 @@ export const fr = {
   // Page d'accueil publique
   "accueil.titre": "Gérez votre boutique simplement, depuis votre téléphone.",
   "accueil.sousTitre": "Stock, ventes, dépenses et bénéfices au même endroit. En francs CFA, en espèces ou en Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Suivi du stock avec alertes de rupture",
   "accueil.atout2": "Caisse rapide et historique des ventes",
   "accueil.atout3": "Dépenses classées par catégorie",

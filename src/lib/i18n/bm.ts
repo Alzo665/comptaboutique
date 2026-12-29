@@ -36,6 +36,7 @@ export const bm: Record<Cle, string> = {
 
   "accueil.titre": "I ka butiki ɲɛnabɔ nɔgɔya la, i ka telefɔni fɛ.",
   "accueil.sousTitre": "Stock, feerew, musakaw ani tɔnɔ yɔrɔ kelen na. FCFA la, wari jɛlen walima Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Stock kɔlɔsili, ni lasɔmini ye ni a bɛ ban",
   "accueil.atout2": "Kɛsu teliman ani feerew tariku",
   "accueil.atout3": "Musakaw tilannen suguya la",

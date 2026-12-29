@@ -36,6 +36,7 @@ export const ha: Record<Cle, string> = {
 
   "accueil.titre": "Gudanar da shagonka cikin sauƙi, daga wayarka.",
   "accueil.sousTitre": "Kaya, ciniki, kashe kuɗi da riba a wuri ɗaya. Da kuɗin CFA, tsabar kuɗi ko Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Bin diddigin kaya, tare da gargaɗi idan za su ƙare",
   "accueil.atout2": "Sayarwa cikin sauri da tarihin ciniki",
   "accueil.atout3": "Kashe kuɗi an raba su bisa rukuni",

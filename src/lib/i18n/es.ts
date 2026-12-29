@@ -34,6 +34,7 @@ export const es: Record<Cle, string> = {
 
   "accueil.titre": "Gestione su tienda de forma sencilla, desde su teléfono.",
   "accueil.sousTitre": "Stock, ventas, gastos y beneficios en un solo lugar. En francos CFA, en efectivo o con Mobile Money.",
+  "accueil.voix": "Nuevo: ya no escriba su mercancía, dígala al micrófono, en francés.",
   "accueil.atout1": "Control del stock con alertas de agotamiento",
   "accueil.atout2": "Caja rápida e historial de ventas",
   "accueil.atout3": "Gastos clasificados por categoría",

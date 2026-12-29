@@ -36,6 +36,7 @@ export const wo: Record<Cle, string> = {
 
   "accueil.titre": "Toppatoo sa bitig ci yoon wu yomb, ak sa telefon.",
   "accueil.sousTitre": "Stock, jaay, depaas ak njariñ ci benn bërëb. Ci FCFA, xaalis loxo walla Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Toppatoo stock bi, ak artu bu muy jeex",
   "accueil.atout2": "Kees bu gaaw ak li nga jaay yépp",
   "accueil.atout3": "Depaas yi, ñu xàjjale leen ci xeet",

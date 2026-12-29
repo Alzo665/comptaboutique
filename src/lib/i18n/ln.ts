@@ -36,6 +36,7 @@ export const ln: Record<Cle, string> = {
 
   "accueil.titre": "Kamba butiki na yo malamu, na telefone na yo.",
   "accueil.sousTitre": "Stock, biteki, babimisi mpe matomba esika moko. Na FCFA, na mbongo ya mabɔkɔ to na Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Kolandela stock, na likebisi soki ezali kosila",
   "accueil.atout2": "Kesi ya mbangu mpe lisolo ya biteki",
   "accueil.atout3": "Babimisi na milɔngɔ na yango",

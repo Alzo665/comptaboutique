@@ -34,6 +34,7 @@ export const en: Record<Cle, string> = {
 
   "accueil.titre": "Run your shop simply, from your phone.",
   "accueil.sousTitre": "Stock, sales, expenses and profit in one place. In CFA francs, cash or Mobile Money.",
+  "accueil.voix": "New: stop typing in your goods, just say them into the microphone, in French.",
   "accueil.atout1": "Stock tracking with low-stock alerts",
   "accueil.atout2": "Fast till and sales history",
   "accueil.atout3": "Expenses sorted by category",

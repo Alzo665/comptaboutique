@@ -40,6 +40,7 @@ export const ff: Record<Cle, string> = {
   // Page d'accueil publique
   "accueil.titre": "Toppito bitik maa e newaare, e telefon maa.",
   "accueil.sousTitre": "Marsandiis, njeeygu, kaalis yaltuɗo e nafoore, ɗum fof e nokku gooto. E FCFA, kaalis e juuɗe walla Mobile Money.",
+  "accueil.voix": "Nouveau : n’écrivez plus votre marchandise, dites-la au micro, en français.",
   "accueil.atout1": "Yeewto marsandiis ma, mi tintinma so woni e gasde",
   "accueil.atout2": "Hiisa kees jaawdo e ruttorde",
   "accueil.atout3": "Kaalis jaltudo ceerndiraado pelle",
