@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { enregistrerProduit, reapprovisionner } from "../../actions/produits";
 import { ImageProduit } from "@/components/ImageProduit";
@@ -29,6 +29,7 @@ export function AjoutVocal({ produits, fermer }: { produits: Produit[]; fermer: 
   const [montrer, setMontrer] = useState(false);
   const [etat, setEtat] = useState<Awaited<ReturnType<typeof enregistrerProduit>>>(undefined);
   const [enCours, demarrer] = useTransition();
+  const zoneMicro = useRef<HTMLDivElement>(null);
 
   const changer = (c: Partial<Fiche>) => { setEtat(undefined); setFiche((f) => ({ ...f, ...c })); };
   const connu = connus.length === 1 ? connus[0] : null;
@@ -60,6 +61,8 @@ export function AjoutVocal({ produits, fermer }: { produits: Produit[]; fermer: 
   function choisir(nom: string, unite: string) {
     setEtat(undefined); setConnus([]); setNiveau(null); setMontrer(true);
     setFiche({ ...VIDE, nom, unite });
+    // Sur téléphone, le micro est sous la liste : on y amène le boutiquier
+    zoneMicro.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function choisirConnu(p: Produit) { setConnus([p]); setNiveau(niveauDit(p, fiche.unite || undefined)); }
@@ -125,9 +128,9 @@ export function AjoutVocal({ produits, fermer }: { produits: Produit[]; fermer: 
         </div>
       )}
 
-      <div className="space-y-3">
+      <div ref={zoneMicro} className="scroll-mt-24 space-y-3">
         <p className="font-semibold text-encre-900">{t("voix.dire")}</p>
-        <Micro surPhrase={entendu} exemple={t("voix.exempleNom", { nom: fiche.nom || "Riz", unite: unite || "sacs" })} />
+        <Micro surPhrase={entendu} exemple={t("voix.exempleNom", { nom: fiche.nom || "Riz", unite: !unite ? "sacs" : unite === "kg" || /[sx]$/.test(unite) ? unite : unite + (unite.endsWith("eau") ? "x" : "s") })} />
       </div>
 
       {montrer && (
@@ -159,7 +162,7 @@ export function AjoutVocal({ produits, fermer }: { produits: Produit[]; fermer: 
               </div>
             </>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 items-end gap-3">
               <div className="col-span-2">{champ("nom", t("commun.nom"))}</div>
               {champ("quantite", t("stock.quantite"), true)}
               {champ("unite", t("voix.unite"))}

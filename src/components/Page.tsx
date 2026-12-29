@@ -45,7 +45,7 @@ export function EnTetePage({ titre, sousTitre, action, surtitre, className = "" 
         <h1 className="titre-page">{titre}</h1>
         {sousTitre && <p className="sous-titre-page">{sousTitre}</p>}
       </div>
-      {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
+      {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }
