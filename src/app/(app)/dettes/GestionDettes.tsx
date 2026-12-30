@@ -40,7 +40,15 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
     etat.map((d) => (d.id === m.id ? { ...d, rembourse: m.rembourse } : d)),
   );
   const [, demarrer] = useTransition();
+  // La dette qui vient d'être cochée reste visible un instant, le temps de voir la coche ; l'enregistrement part tout de suite.
+  const [confirmee, setConfirmee] = useState<number | null>(null);
+  useEffect(() => {
+    if (confirmee == null) return;
+    const m = setTimeout(() => setConfirmee(null), 900);
+    return () => clearTimeout(m);
+  }, [confirmee]);
   function basculer(d: Dette) {
+    if (!d.rembourse) setConfirmee(d.id);
     demarrer(async () => {
       cocher({ id: d.id, rembourse: !d.rembourse });
       await basculerRemboursement(d.id, !d.rembourse);
@@ -56,10 +64,10 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
     return liste.filter(
       (d) =>
         d.type === onglet &&
-        d.rembourse === (statut === "rembourse") &&
+        (d.rembourse === (statut === "rembourse") || (d.rembourse && d.id === confirmee)) &&
         (!q || `${d.personne} ${d.telephone ?? ""} ${d.description ?? ""}`.toLowerCase().includes(q)),
     );
-  }, [liste, onglet, statut, recherche]);
+  }, [liste, onglet, statut, recherche, confirmee]);
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -109,13 +117,13 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
           {visibles.map((d) => {
             const enRetard = !d.rembourse && d.echeance && d.echeance < aujourdhui;
             return (
-              <li key={d.id} className={`carte flex items-start gap-4 p-4 transition sm:p-5 ${enRetard ? "border-red-200" : ""} ${d.rembourse ? "bg-encre-50/60" : ""}`}>
+              <li key={d.id} className={`carte flex items-start gap-4 p-4 transition sm:p-5 ${enRetard ? "border-red-200" : ""} ${d.id === confirmee ? "bg-marque-50" : d.rembourse ? "bg-encre-50/60" : ""}`}>
                 <button type="button" onClick={() => basculer(d)} role="checkbox" aria-checked={d.rembourse}
                   aria-label={t("dettes.marquer", { nom: d.personne })}
                   className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${d.rembourse
                     ? "border-marque-600 bg-marque-600 text-white"
                     : "border-encre-300 bg-white text-transparent hover:border-marque-500 hover:text-marque-500"}`}>
-                  <Check size={15} strokeWidth={3} aria-hidden />
+                  <Check size={15} strokeWidth={3} className={d.id === confirmee ? "surgit" : undefined} aria-hidden />
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

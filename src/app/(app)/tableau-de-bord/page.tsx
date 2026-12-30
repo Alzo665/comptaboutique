@@ -88,7 +88,7 @@ export default async function TableauDeBord() {
       <section aria-labelledby="titre-jour">
         <h2 id="titre-jour" className="surtitre mb-3">{t("tdb.aujourdhui")}</h2>
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.15fr_1fr]">
-          <div className="relative overflow-hidden rounded-2xl bg-marque-950 p-6 text-white shadow-levee sm:p-7">
+          <div className="entree relative overflow-hidden rounded-2xl bg-marque-950 p-6 text-white shadow-levee sm:p-7">
             <div className="fond-grille pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
             <div className="relative flex h-full flex-col justify-between gap-8">
               <div className="flex items-center justify-between gap-3">
@@ -178,7 +178,7 @@ export default async function TableauDeBord() {
                         <p className="montant shrink-0 text-sm font-semibold">{fcfa(v.ca)}</p>
                       </div>
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-encre-100">
-                        <div className={`h-full rounded-full ${i === 0 ? "bg-marque-600" : "bg-marque-300"}`} style={{ width: `${largeur}%` }} />
+                        <div className={`remplit h-full rounded-full ${i === 0 ? "bg-marque-600" : "bg-marque-300"}`} style={{ width: `${largeur}%`, "--d": `${150 + i * 110}ms` } as React.CSSProperties} />
                       </div>
                     </div>
                   </li>

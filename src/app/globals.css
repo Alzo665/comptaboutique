@@ -109,3 +109,60 @@
   main { padding: 0 !important; max-width: none !important; }
   .carte { box-shadow: none; border-color: #d4d0c6; break-inside: avoid; }
 }
+
+/* ───────── Animations ─────────
+   Accueil : attirer l'œil sur l'essentiel. Application : confirmer ce qui vient de se passer. */
+@keyframes entree { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes surgit { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes flotte-3d { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+@keyframes pousse { from { transform: scaleY(0.05); } to { transform: none; } }
+@keyframes remplit { from { transform: scaleX(0); } to { transform: none; } }
+
+.entree { animation: entree 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.surgit { animation: surgit 0.38s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.pousse { transform-origin: bottom; animation: pousse 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.remplit { transform-origin: left; animation: remplit 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+[dir="rtl"] .remplit { transform-origin: right; }
+
+/* Maquette en relief : la scène s'incline avec la souris, chaque plan est à sa propre distance */
+.scene-3d { perspective: 1300px; }
+.relief { transform-style: preserve-3d; transition: transform 0.35s ease-out;
+  transform: rotateX(calc(var(--rx, 0deg) + 4deg)) rotateY(calc(var(--ry, 0deg) + var(--pose, -9deg))); }
+[dir="rtl"] .relief { --pose: 9deg; }
+.plan-proche { transform: translateZ(70px); }
+.flotte-3d { animation: flotte-3d 6s ease-in-out infinite; }
+
+/* Apparition au défilement (seulement si le JavaScript des animations tourne) */
+html.anim-ok [data-apparait] { opacity: 0; transform: perspective(900px) translateY(34px) rotateX(-9deg); transform-origin: top;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+html.anim-ok [data-apparait].visible { opacity: 1; transform: none; }
+@media print { html.anim-ok [data-apparait] { opacity: 1; transform: none; } }
+
+/* Cartes qui se soulèvent au survol, icône qui pivote */
+@media (hover: hover) {
+  .carte-vivante { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s, border-color 0.3s; }
+  .carte-vivante:hover { transform: perspective(900px) translateY(-5px) rotateX(3deg); }
+  .carte-vivante .icone-vivante { transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .carte-vivante:hover .icone-vivante { transform: scale(1.12) rotate(-7deg); }
+}
+
+/* Caisse et dettes : chaque geste reçoit sa confirmation */
+@keyframes ajoute { from { opacity: 0; transform: translateX(-14px); background-color: theme("colors.marque.100"); } to { opacity: 1; transform: none; background-color: transparent; } }
+@keyframes total { 0% { transform: none; } 35% { transform: scale(1.07); color: theme("colors.marque.600"); } 100% { transform: none; } }
+@keyframes barre-monte { from { opacity: 0; transform: translateY(120%); } to { opacity: 1; transform: none; } }
+@keyframes refuse { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes onde { from { transform: scale(1); opacity: 0.45; } to { transform: scale(1.75); opacity: 0; } }
+.ajoute { animation: ajoute 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.total-change { display: inline-block; transform-origin: right; animation: total 0.36s ease-out; }
+.barre-monte { animation: barre-monte 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.refuse { animation: refuse 0.36s ease-in-out; }
+.onde { position: relative; isolation: isolate; }
+.onde::before, .onde::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9999px; background: currentColor; animation: onde 1.8s ease-out infinite; }
+.onde::after { animation-delay: 0.9s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .entree, .surgit, .pousse, .remplit, .flotte-3d, .ajoute, .total-change, .barre-monte, .refuse, .onde::before, .onde::after { animation: none !important; }
+  .onde::before, .onde::after { display: none; }
+  .relief { transform: none; transition: none; }
+  .carte-vivante, .carte-vivante:hover, .carte-vivante:hover .icone-vivante { transform: none; transition: none; }
+}

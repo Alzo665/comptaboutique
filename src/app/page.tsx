@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Banknote, Check, Languages, Mic, Package, ShoppingCart, Smartphone, TrendingUp, Wallet } from "lucide-react";
 import { SelecteurLangue } from "@/components/Langue";
+import { Animations } from "@/components/Animations";
 import { Logo } from "@/components/Logo";
 import { ImageProduit } from "@/components/ImageProduit";
 import { CarteQr } from "@/components/CarteQr";
@@ -23,6 +24,7 @@ export default async function Accueil() {
 
   return (
     <div className="min-h-screen bg-encre-50">
+      <Animations />
       {/* Bandeau principal */}
       <section className="relative overflow-hidden bg-marque-950 text-white">
         <div className="fond-grille pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
@@ -41,18 +43,18 @@ export default async function Accueil() {
 
           <div className="grid items-center gap-14 pb-20 pt-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:pb-28 lg:pt-16">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-marque-200">
+              <p className="entree inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-marque-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-or-400" />
                 {t("inscription.sousTitre")}
               </p>
-              <h1 className="mt-6 max-w-xl font-display text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[3.5rem]">
+              <h1 style={{ "--d": "90ms" } as React.CSSProperties} className="entree mt-6 max-w-xl font-display text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[3.5rem]">
                 {t("accueil.titre")}
               </h1>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-marque-100/80">{t("accueil.sousTitre")}</p>
-              <p className="mt-5 flex max-w-lg items-start gap-3 rounded-2xl border border-or-400/30 bg-or-400/10 px-4 py-3 text-base font-semibold leading-snug text-white">
-                <Mic size={20} className="mt-px shrink-0 text-or-400" aria-hidden />{t("accueil.voix")}
+              <p style={{ "--d": "180ms" } as React.CSSProperties} className="entree mt-6 max-w-lg text-lg leading-relaxed text-marque-100/80">{t("accueil.sousTitre")}</p>
+              <p style={{ "--d": "260ms" } as React.CSSProperties} className="entree mt-5 flex max-w-lg items-start gap-3 rounded-2xl border border-or-400/30 bg-or-400/10 px-4 py-3 text-base font-semibold leading-snug text-white">
+                <span className="onde mt-px inline-flex shrink-0 rounded-full text-or-400"><Mic size={20} aria-hidden /></span>{t("accueil.voix")}
               </p>
-              <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+              <div style={{ "--d": "340ms" } as React.CSSProperties} className="entree mt-10 flex flex-col gap-3 sm:flex-row">
                 <Link href="/inscription" className="btn bg-or-400 px-6 py-3.5 text-base text-marque-950 shadow-none hover:bg-or-300">
                   {t("accueil.creer")}
                   <ArrowRight size={18} className="rtl:rotate-180" aria-hidden />
@@ -70,7 +72,8 @@ export default async function Accueil() {
             </div>
 
             {/* Aperçu de l'application */}
-            <div className="relative mx-auto w-full max-w-sm lg:max-w-none" aria-hidden>
+            <div data-relief style={{ "--d": "200ms" } as React.CSSProperties} className="scene-3d entree relative mx-auto w-full max-w-sm lg:max-w-none" aria-hidden>
+              <div className="relief relative">
               <div className="absolute -inset-6 rounded-[2.5rem] bg-white/5 blur-2xl" />
               <div className="relative rounded-[2rem] border border-white/10 bg-white p-5 text-encre-900 shadow-[0_40px_80px_-24px_rgba(0,0,0,0.55)] sm:p-6 sm:pb-12">
                 <div className="flex items-center justify-between">
@@ -92,7 +95,7 @@ export default async function Accueil() {
                 </div>
                 <div className="mt-4 flex h-24 items-end gap-2 rounded-2xl border border-encre-100 px-4 pb-3 pt-4">
                   {[38, 54, 46, 70, 62, 84, 100].map((h, i) => (
-                    <span key={i} className={`flex-1 rounded-md ${i === 6 ? "bg-marque-600" : "bg-marque-100"}`} style={{ height: `${h}%` }} />
+                    <span key={i} className={`pousse flex-1 rounded-md ${i === 6 ? "bg-marque-600" : "bg-marque-100"}`} style={{ height: `${h}%`, "--d": `${500 + i * 90}ms` } as React.CSSProperties} />
                   ))}
                 </div>
                 <ul className="mt-4 divide-y divide-encre-100">
@@ -109,9 +112,10 @@ export default async function Accueil() {
                   ))}
                 </ul>
               </div>
-              <div className="absolute -bottom-5 start-6 hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-encre-900 shadow-levee sm:flex">
+              <div className="plan-proche absolute -bottom-5 start-6 hidden sm:block"><div className="flotte-3d hidden items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-encre-900 shadow-levee sm:flex">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-marque-600 text-white"><Smartphone size={16} /></span>
                 {t("paiement.mobile_money")}
+              </div></div>
               </div>
             </div>
           </div>
@@ -122,9 +126,9 @@ export default async function Accueil() {
       <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-24">
         <CarteQr t={t} className="mb-6 sm:mb-10" />
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {atouts.map(({ icone: Icone, texte, teinte }) => (
-            <div key={texte} className="carte flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
-              <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${teinte}`}>
+          {atouts.map(({ icone: Icone, texte, teinte }, i) => (
+            <div key={texte} data-apparait style={{ "--d": `${i * 110}ms` } as React.CSSProperties} className="carte carte-vivante flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+              <span className={`icone-vivante inline-flex h-11 w-11 items-center justify-center rounded-xl ${teinte}`}>
                 <Icone size={21} strokeWidth={1.9} aria-hidden />
               </span>
               <p className="text-[0.9375rem] font-semibold leading-snug text-encre-900 sm:text-[1.0625rem]">{texte}</p>
@@ -133,14 +137,14 @@ export default async function Accueil() {
         </div>
 
         <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-[1fr_1.2fr]">
-          <div className="carte flex items-start gap-4 p-6">
+          <div data-apparait className="carte flex items-start gap-4 p-6">
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-encre-100 text-encre-700"><Banknote size={21} strokeWidth={1.9} /></span>
             <div>
               <p className="font-semibold text-encre-900">{t("inscription.titre")}</p>
               <p className="mt-1 text-sm leading-relaxed text-encre-500">{t("inscription.sousTitre")}</p>
             </div>
           </div>
-          <div className="carte flex items-start gap-4 p-6">
+          <div data-apparait className="carte flex items-start gap-4 p-6">
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-encre-100 text-encre-700"><Languages size={21} strokeWidth={1.9} /></span>
             <div>
               <p className="font-semibold text-encre-900">{t("langue.titre")}</p>
@@ -149,7 +153,7 @@ export default async function Accueil() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col items-center gap-6 rounded-[1.75rem] bg-white px-6 py-12 text-center ring-1 ring-encre-200/80 sm:px-12">
+        <div data-apparait className="mt-16 flex flex-col items-center gap-6 rounded-[1.75rem] bg-white px-6 py-12 text-center ring-1 ring-encre-200/80 sm:px-12">
           <h2 className="max-w-2xl font-display text-[1.75rem] font-semibold leading-tight tracking-titre sm:text-[2.25rem]">{t("accueil.titre")}</h2>
           <Link href="/inscription" className="btn px-6 py-3.5 text-base">
             {t("accueil.creer")}

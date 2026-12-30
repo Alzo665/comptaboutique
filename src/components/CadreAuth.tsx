@@ -39,7 +39,7 @@ export function CadreAuth({ titre, sousTitre, children, pied }: {
           <Link href="/" className="lg:invisible"><Logo taille="sm" /></Link>
           <SelecteurLangue />
         </div>
-        <div className="mx-auto flex w-full max-w-[25rem] flex-1 flex-col justify-center py-12">
+        <div className="entree mx-auto flex w-full max-w-[25rem] flex-1 flex-col justify-center py-12">
           <h1 className="font-display text-[2rem] font-semibold leading-tight tracking-titre text-encre-950">{titre}</h1>
           {sousTitre && <p className="mt-2 text-[0.9375rem] leading-relaxed text-encre-500">{sousTitre}</p>}
           <div className="mt-8">{children}</div>

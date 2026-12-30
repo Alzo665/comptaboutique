@@ -188,7 +188,7 @@ export function Caisse({ produits }: { produits: P[] }) {
                 <button key={p.id} disabled={!tient(p, "detail", 1)} onClick={() => ajouter(p.id, "detail", 1)}
                   className={`carte group relative flex flex-col items-center gap-3 p-4 text-center transition hover:-translate-y-px hover:border-marque-300 hover:shadow-levee active:translate-y-0 disabled:pointer-events-none disabled:opacity-45 ${choisi}`}>
                   {dansPanier > 0 && (
-                    <span className="montant absolute end-2.5 top-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-marque-600 px-1.5 text-xs font-semibold text-white">{texteQte(dansPanier)}</span>
+                    <span key={dansPanier} className="surgit montant absolute end-2.5 top-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-marque-600 px-1.5 text-xs font-semibold text-white">{texteQte(dansPanier)}</span>
                   )}
                   <ImageProduit p={p} taille={64} />
                   <div className="space-y-1">
@@ -219,7 +219,7 @@ export function Caisse({ produits }: { produits: P[] }) {
                     <p className="truncate font-semibold leading-snug text-encre-900">{p.nom}</p>
                     {infoStock}
                   </div>
-                  {dansPanier > 0 && <span className="montant badge-ok">{texteStock(dansPanier, p)}</span>}
+                  {dansPanier > 0 && <span key={dansPanier} className="surgit montant badge-ok">{texteStock(dansPanier, p)}</span>}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {boutons.map((b) => (
@@ -263,7 +263,7 @@ export function Caisse({ produits }: { produits: P[] }) {
           <h2 className="flex items-center gap-2.5 font-semibold text-encre-950">
             <ShoppingBasket size={19} className="text-marque-700" aria-hidden />{t("caisse.panier")}
           </h2>
-          {nbArticles > 0 && <span className="montant badge-neutre">{nbArticles}</span>}
+          {nbArticles > 0 && <span key={nbArticles} className="surgit montant badge-neutre">{nbArticles}</span>}
         </div>
         <div className="space-y-5 p-5">
           {lignes.length === 0 ? (
@@ -276,7 +276,7 @@ export function Caisse({ produits }: { produits: P[] }) {
                 const nom = `${p.nom}${venteAuDetail(p) ? ` (${u})` : ""}`;
                 if (l.montant != null) {
                   return (
-                    <li key={l.cle} className="flex items-center gap-3 py-3">
+                    <li key={l.cle} className="ajoute flex items-center gap-3 rounded-lg py-3">
                       <ImageProduit p={p} taille={36} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-encre-900">{nom}</p>
@@ -290,7 +290,7 @@ export function Caisse({ produits }: { produits: P[] }) {
                 const fraction = p.fractionnable && l.u === "detail";
                 const cons = consigneDe(l);
                 return (
-                  <li key={l.cle} className="space-y-2 py-3">
+                  <li key={l.cle} className="ajoute space-y-2 rounded-lg py-3">
                     <div className="flex items-center gap-3">
                       <ImageProduit p={p} taille={36} />
                       <div className="min-w-0 flex-1">
@@ -339,7 +339,7 @@ export function Caisse({ produits }: { produits: P[] }) {
             )}
             <div className="flex items-baseline justify-between gap-3" data-total-a-payer={totalConsigne > 0 ? "" : undefined}>
               <span className="text-sm font-semibold text-encre-700">{totalConsigne > 0 ? t("consigne.aPayer") : t("commun.total")}</span>
-              <span className="montant text-[1.875rem] font-semibold leading-none text-encre-950">{fcfa(total + totalConsigne)}</span>
+              <span key={total + totalConsigne} className="total-change montant text-[1.875rem] font-semibold leading-none text-encre-950">{fcfa(total + totalConsigne)}</span>
             </div>
           </div>
 
@@ -364,8 +364,8 @@ export function Caisse({ produits }: { produits: P[] }) {
             <label className="etiquette" htmlFor="client-caisse">{mode === "credit" ? t("caisse.clientCredit") : t("caisse.clientFacultatif")}</label>
             <input id="client-caisse" className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
           </div>
-          {erreur && <p role="alert" className="bandeau-danger"><CircleAlert size={18} className="mt-px shrink-0" aria-hidden />{erreur}</p>}
-          {recu && <p role="status" className="bandeau-ok"><CircleCheck size={18} className="mt-px shrink-0" aria-hidden />{recu}</p>}
+          {erreur && <p role="alert" className="refuse bandeau-danger"><CircleAlert size={18} className="mt-px shrink-0" aria-hidden />{erreur}</p>}
+          {recu && <p role="status" className="entree bandeau-ok"><CircleCheck size={18} className="surgit mt-px shrink-0" aria-hidden />{recu}</p>}
           <button className="btn w-full py-3.5 text-base" disabled={lignes.length === 0 || enCours} onClick={valider}>
             {enCours ? <><LoaderCircle size={18} className="animate-spin" aria-hidden />{t("caisse.enregistrement")}</> : t("caisse.valider")}
           </button>
@@ -374,14 +374,14 @@ export function Caisse({ produits }: { produits: P[] }) {
 
       {/* Téléphone : résumé du panier toujours visible au-dessus de la barre de navigation */}
       {nbArticles > 0 && (
-        <a href="#panier" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl bg-marque-950 px-4 py-3 text-white shadow-[0_16px_40px_-12px_rgba(6,38,25,0.6)] lg:hidden">
+        <a href="#panier" className="barre-monte fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl bg-marque-950 px-4 py-3 text-white shadow-[0_16px_40px_-12px_rgba(6,38,25,0.6)] lg:hidden">
           <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
             <ShoppingBasket size={19} aria-hidden />
-            <span className="montant absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-or-400 px-1 text-[0.6875rem] font-bold text-marque-950">{nbArticles}</span>
+            <span key={nbArticles} className="surgit montant absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-or-400 px-1 text-[0.6875rem] font-bold text-marque-950">{nbArticles}</span>
           </span>
           <span className="flex-1">
             <span className="block text-xs text-marque-100/70">{totalConsigne > 0 ? t("consigne.aPayer") : t("commun.total")}</span>
-            <span className="montant block text-lg font-semibold leading-tight">{fcfa(total + totalConsigne)}</span>
+            <span key={total + totalConsigne} className="total-change montant !block !origin-left text-lg rtl:!origin-right font-semibold leading-tight">{fcfa(total + totalConsigne)}</span>
           </span>
           <span className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-marque-900">{t("caisse.panier")}</span>
         </a>

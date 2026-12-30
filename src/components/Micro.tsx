@@ -59,10 +59,10 @@ export function Micro({ surPhrase, exemple }: { surPhrase: (phrase: string) => v
     <div className="space-y-3">
       {possible && (
         <div className="flex flex-col items-center gap-2 text-center">
-          <button type="button" onClick={parler} aria-label={ecoute ? t("voix.arreter") : t("voix.parler")}
-            className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-levee transition active:scale-95 ${ecoute ? "animate-pulse bg-red-600 ring-8 ring-red-500/15" : "bg-marque-600 ring-8 ring-marque-500/10 hover:bg-marque-700"}`}>
+          <span className={`inline-flex rounded-full ${ecoute ? "onde text-red-500" : ""}`}><button type="button" onClick={parler} aria-label={ecoute ? t("voix.arreter") : t("voix.parler")}
+            className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-levee transition active:scale-95 ${ecoute ? "bg-red-600 ring-8 ring-red-500/15" : "bg-marque-600 ring-8 ring-marque-500/10 hover:bg-marque-700"}`}>
             {ecoute ? <Square size={28} fill="currentColor" aria-hidden /> : <Mic size={34} aria-hidden />}
-          </button>
+          </button></span>
           <p className="font-semibold text-encre-900" role="status">{ecoute ? t("voix.ecoute") : t("voix.parler")}</p>
         </div>
       )}
@@ -72,7 +72,7 @@ export function Micro({ surPhrase, exemple }: { surPhrase: (phrase: string) => v
         <input className="champ" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t("voix.ecrire")} aria-label={t("voix.ecrire")} readOnly={ecoute} />
         <button className="btn-sec shrink-0 px-3.5" disabled={ecoute || !texte.trim()} aria-label="OK"><ArrowRight size={18} className="rtl:rotate-180" aria-hidden /></button>
       </form>
-      {erreur && <p role="alert" className="bandeau-danger">{t(erreur)}</p>}
+      {erreur && <p role="alert" className="refuse bandeau-danger">{t(erreur)}</p>}
     </div>
   );
 }
