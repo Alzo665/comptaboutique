@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { BonneAnnee } from "@/components/BonneAnnee";
 import { LangueProvider } from "@/components/Langue";
 import { dictionnaire, lireLangue } from "@/lib/i18n/serveur";
 import { LANGUES_RTL } from "@/lib/i18n";
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         {/* Application installable : service worker et invitation d'installation gardée pour le bouton « Installer l'application ». */}
         <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installation=e;dispatchEvent(new Event('installation-possible'))});addEventListener('appinstalled',function(){window.__installation=null;dispatchEvent(new Event('installation-possible'))});" }} />
-        <LangueProvider langue={langue} dico={dictionnaire(langue)}>{children}</LangueProvider>
+        <LangueProvider langue={langue} dico={dictionnaire(langue)}><BonneAnnee />{children}</LangueProvider>
       </body>
     </html>
   );
