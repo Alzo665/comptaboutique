@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { dateCourte } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 /** Inventaire : chaque produit avec sa quantité et sa valeur, totaux par catégorie ; imprimable. */
 export default async function PageInventaire() {
   const fcfa = await obtenirArgent();
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const t = await obtenirT();
   const produits = await sql<Produit[]>`
     SELECT id, nom, categorie, prix_achat, prix_vente, stock, seuil_alerte,

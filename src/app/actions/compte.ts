@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { genererCodeSecours, normaliserCodeSecours } from "@/lib/codeSecours";
-import { creerSession, exigerSession } from "@/lib/session";
+import { creerSession, exigerGerant, exigerSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { estDevise } from "@/lib/format";
 
@@ -21,7 +21,7 @@ const tel = (v: string) => v.replace(/[\s.-]/g, "");
 
 /** Crée (ou remplace) le code de secours de l'utilisateur connecté. */
 export async function creerCodeSecours(): Promise<EtatCode> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const code = genererCodeSecours();
   const hash = await bcrypt.hash(code, 10);
   await sql`UPDATE utilisateurs SET code_secours = ${hash} WHERE id = ${s.utilisateurId}`;
@@ -52,9 +52,9 @@ export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promis
   }
 
   const [u] = await sql`
-    SELECT u.id, u.nom, u.code_secours, u.boutique_id, b.nom AS boutique
+    SELECT u.id, u.nom, u.code_secours, u.boutique_id, u.session_v, b.nom AS boutique
     FROM utilisateurs u JOIN boutiques b ON b.id = u.boutique_id
-    WHERE u.telephone = ${telephone}`;
+    WHERE u.telephone = ${telephone} AND u.actif AND u.role = 'proprietaire'`;
   const valide = await bcrypt.compare(code, u?.code_secours ?? HASH_FACTICE);
 
   if (!u || !u.code_secours || !valide) {
@@ -67,7 +67,7 @@ export async function reinitialiserMotDePasse(_: EtatForm, fd: FormData): Promis
   await sql`UPDATE utilisateurs SET mot_de_passe = ${hash}, code_secours = NULL WHERE id = ${u.id}`;
   await sql`DELETE FROM tentatives_reinit WHERE telephone = ${telephone}`;
 
-  await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: u.nom, boutique: u.boutique });
+  await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: u.nom, boutique: u.boutique, v: u.session_v });
   redirect("/compte?reinitialise=1");
 }
 
@@ -96,7 +96,7 @@ export async function changerMotDePasse(_: EtatForm, fd: FormData): Promise<Etat
 
 /** Monnaie de la boutique : franc CFA ou ouguiya. Les prix déjà saisis ne sont pas convertis. */
 export async function changerDevise(_: EtatForm, fd: FormData): Promise<EtatForm> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const devise = fd.get("devise");
   if (!estDevise(devise)) return { erreur: "err.devise" };
   await sql`UPDATE boutiques SET devise = ${devise} WHERE id = ${s.boutiqueId}`;

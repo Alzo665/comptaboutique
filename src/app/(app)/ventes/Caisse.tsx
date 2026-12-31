@@ -1,16 +1,17 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VenteVocale, type AjoutDit } from "./VenteVocale";
-import { enregistrerVente } from "../../actions/ventes";
+import { useHorsLigne } from "@/components/HorsLigne";
+import { envoyerVente, nouvelleRef, type VenteEnAttente } from "@/lib/fileVentes";
 import { MODES_PAIEMENT } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
 import { ImageProduit } from "@/components/ImageProduit";
 import { Vide } from "@/components/Page";
 import { iconePaiement } from "@/components/Paiement";
-import { BottleWine, CircleAlert, CircleCheck, Coins, LoaderCircle, Minus, PackageOpen, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
+import { BottleWine, CircleAlert, CircleCheck, CloudOff, Coins, LoaderCircle, Minus, PackageOpen, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { aNiveauMoyen, consigneLigne, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
@@ -29,7 +30,7 @@ type U = Niveau;
  */
 type Ligne = { cle: string; id: number; u: U; quantite: number; montant?: number };
 
-export function Caisse({ produits }: { produits: P[] }) {
+export function Caisse({ produits: produitsServeur, gerant }: { produits: P[]; gerant: boolean }) {
   const fcfa = useArgent();
   const router = useRouter();
   const t = useT();
@@ -42,7 +43,16 @@ export function Caisse({ produits }: { produits: P[] }) {
   const [saisieMontant, setSaisieMontant] = useState<{ id: number; valeur: string } | null>(null);
   // Lignes dont le client a rapporté les vides (pas de consigne à payer)
   const [vides, setVides] = useState<Record<string, boolean>>({});
-  const [enCours, demarrer] = useTransition();
+  const [enCours, setEnCours] = useState(false);
+  const [gardee, setGardee] = useState(false); // dernière vente gardée sur le téléphone, pas encore envoyée
+  const { file, garder, signalerReseau, rafraichirCopie } = useHorsLigne();
+  // Les ventes pas encore envoyées ont déjà sorti leur marchandise
+  const produits = useMemo(() => {
+    if (file.length === 0) return produitsServeur;
+    const sorti = new Map<number, number>();
+    for (const v of file) for (const [id, q] of Object.entries(v.stock)) sorti.set(Number(id), (sorti.get(Number(id)) ?? 0) + q);
+    return produitsServeur.map((p) => (sorti.has(p.id) ? { ...p, stock: Math.max(0, r3(p.stock - sorti.get(p.id)!)) } : p));
+  }, [produitsServeur, file]);
 
   const parId = useMemo(() => new Map(produits.map((p) => [p.id, p])), [produits]);
   const visibles = useMemo(() => {
@@ -127,33 +137,57 @@ export function Caisse({ produits }: { produits: P[] }) {
     return probleme;
   }
 
-  function valider() {
+  async function valider() {
+    if (enCours) return;
     setErreur(null);
-    demarrer(async () => {
-      const r = await enregistrerVente({
-        lignes: lignes.map((l) => (l.montant != null
-          ? { produitId: l.id, quantite: quantiteDe(l), unite: l.u, montant: l.montant }
-          : { produitId: l.id, quantite: l.quantite, unite: l.u, videsRapportes: Boolean(vides[l.cle]) })),
-        modePaiement: mode,
-        client: client || undefined,
-      });
-      if (r.ok) {
+    const nomClient = client.trim() || undefined;
+    if (mode === "credit" && !nomClient) { setErreur(t("err.clientCredit")); return; }
+    const stock: Record<number, number> = {};
+    for (const l of lignes) stock[l.id] = r3((stock[l.id] ?? 0) + unitesDeStock(parId.get(l.id)!, quantiteDe(l), l.u));
+    const vente: VenteEnAttente = {
+      ref: nouvelleRef(), date: Date.now(), modePaiement: mode, client: nomClient, total, consigne: totalConsigne, stock,
+      lignes: lignes.map((l) => {
+        const prixVu = prixDe(parId.get(l.id)!, l.u);
+        return l.montant != null
+          ? { produitId: l.id, quantite: quantiteDe(l), unite: l.u, montant: l.montant, prixVu }
+          : { produitId: l.id, quantite: l.quantite, unite: l.u, videsRapportes: Boolean(vides[l.cle]), prixVu };
+      }),
+      articles: lignes.map((l) => { const p = parId.get(l.id)!; return `${p.nom}${venteAuDetail(p) ? ` (${nomUnite(p, l.u)})` : ""} × ${texteQte(quantiteDe(l))}`; }).join(", "),
+    };
+    const vider = () => { setPanier([]); setClient(""); setVides({}); };
+    setEnCours(true);
+    try {
+      const r = navigator.onLine ? await envoyerVente(vente, false) : { type: "reseau" as const };
+      if (r.type === "ok") {
+        signalerReseau(true);
+        setGardee(false);
         setRecu(t("caisse.recu", { id: r.venteId, total: fcfa(r.total) })
           + (r.consigne > 0 ? " " + t("consigne.recu", { montant: fcfa(r.consigne), total: fcfa(r.total + r.consigne) }) : "")
           + (mode === "credit" ? t("caisse.ajouteeDettes") : ""));
-        setPanier([]); setClient(""); setVides({});
+        vider();
         router.refresh();
-      } else {
+        rafraichirCopie();
+      } else if (r.type === "refus") {
+        signalerReseau(true);
         setErreur(t(r.erreur, r.vars));
+      } else {
+        // Pas de réseau : la vente est gardée. Même « ref » : si le serveur l'avait déjà reçue, elle ne sera pas comptée deux fois.
+        try { garder(vente); } catch { setErreur(t("horsligne.memoirePleine")); return; }
+        if (r.type === "reseau") signalerReseau(false);
+        setGardee(true);
+        setRecu(t("horsligne.gardee", { total: fcfa(total + totalConsigne) }));
+        vider();
       }
-    });
+    } finally {
+      setEnCours(false);
+    }
   }
 
   if (produits.length === 0) {
     return (
       <div className="carte">
         <Vide icone={PackageOpen} texte={t("caisse.ajouterProduits")}
-          action={<Link href="/produits" className="btn"><Plus size={17} aria-hidden />{t("stock.ajouter")}</Link>} />
+          action={gerant ? <Link href="/produits" className="btn"><Plus size={17} aria-hidden />{t("stock.ajouter")}</Link> : undefined} />
       </div>
     );
   }
@@ -365,7 +399,11 @@ export function Caisse({ produits }: { produits: P[] }) {
             <input id="client-caisse" className="champ" value={client} onChange={(e) => setClient(e.target.value)} />
           </div>
           {erreur && <p role="alert" className="refuse bandeau-danger"><CircleAlert size={18} className="mt-px shrink-0" aria-hidden />{erreur}</p>}
-          {recu && <p role="status" className="entree bandeau-ok"><CircleCheck size={18} className="surgit mt-px shrink-0" aria-hidden />{recu}</p>}
+          {recu && (
+            <p role="status" className={`entree ${gardee ? "bandeau-alerte" : "bandeau-ok"}`}>
+              {gardee ? <CloudOff size={18} className="mt-px shrink-0" aria-hidden /> : <CircleCheck size={18} className="surgit mt-px shrink-0" aria-hidden />}{recu}
+            </p>
+          )}
           <button className="btn w-full py-3.5 text-base" disabled={lignes.length === 0 || enCours} onClick={valider}>
             {enCours ? <><LoaderCircle size={18} className="animate-spin" aria-hidden />{t("caisse.enregistrement")}</> : t("caisse.valider")}
           </button>

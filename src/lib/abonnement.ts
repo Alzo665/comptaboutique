@@ -31,8 +31,15 @@ export async function estAdmin(utilisateurId: number): Promise<boolean> {
   const admins = (process.env.ADMIN_TELEPHONES ?? "")
     .split(",").map(neufDerniers).filter((t) => t.length === 9);
   if (admins.length === 0) return false;
-  const [u] = await sql`SELECT telephone FROM utilisateurs WHERE id = ${utilisateurId}`;
-  return Boolean(u && admins.includes(neufDerniers(u.telephone)));
+  const [u] = await sql`SELECT telephone, role FROM utilisateurs WHERE id = ${utilisateurId}`;
+  if (!u || u.role !== "proprietaire") return false;
+  const neuf = neufDerniers(u.telephone);
+  if (!admins.includes(neuf)) return false;
+  // Le numéro n'est pas vérifié à l'inscription : quelqu'un pourrait réinscrire celui de l'administrateur avec un autre
+  // indicatif (« +221… »). Seul le premier compte créé avec ce numéro est administrateur.
+  const [premier] = await sql`
+    SELECT id FROM utilisateurs WHERE right(regexp_replace(telephone, '\\D', '', 'g'), 9) = ${neuf} ORDER BY id LIMIT 1`;
+  return premier?.id === utilisateurId;
 }
 
 export type EtatAbonnement = { fin: Date; actif: boolean; joursRestants: number; admin: boolean };

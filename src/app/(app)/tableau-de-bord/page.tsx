@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowRight, Banknote, BottleWine, CircleCheck, HandCoins, KeyRound, Package, Plus, Receipt, ShoppingCart,
+  ArrowRight, Banknote, FileText, BottleWine, CircleCheck, HandCoins, KeyRound, Package, Plus, Receipt, ShoppingCart,
   TrendingDown, TrendingUp, TriangleAlert, Trophy, Wallet,
 } from "lucide-react";
 import { CarteRaccourci, EnTetePage, Stat, TitreSection, Valeur, Vide } from "@/components/Page";
@@ -8,7 +8,7 @@ import { ImageProduit } from "@/components/ImageProduit";
 import { BadgePaiement } from "@/components/Paiement";
 import { sql } from "@/lib/db";
 import { texteStock, valeurStock, type Conditionnement } from "@/lib/unites";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { lireLangue, obtenirT } from "@/lib/i18n/serveur";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TableauDeBord() {
   const fcfa = await obtenirArgent();
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const t = await obtenirT();
   const b = s.boutiqueId;
 
@@ -114,7 +114,10 @@ export default async function TableauDeBord() {
 
       {/* Ce mois-ci */}
       <section aria-labelledby="titre-mois">
-        <h2 id="titre-mois" className="surtitre mb-3">{t("tdb.ceMois")}</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="titre-mois" className="surtitre">{t("tdb.ceMois")}</h2>
+          <Link href="/rapports" className="inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><FileText size={15} aria-hidden />{t("rapport.titre")}</Link>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat libelle={t("tdb.ventes")} valeur={fcfa(mois.ca)} detail={t("tdb.nbVentes", { n: mois.nb })} />
           <Stat libelle={t("tdb.margeBrute")} valeur={fcfa(mois.benef)} detail="" />

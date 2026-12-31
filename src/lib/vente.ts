@@ -1,10 +1,9 @@
-"use server";
-
+import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
-import { abonnementBloque } from "@/lib/abonnement";
+import type { Session } from "@/lib/session";
+import { etatAbonnement } from "@/lib/abonnement";
 import { obtenirArgent } from "@/lib/devise";
 import { aNiveauMoyen, consigneLigne, coutAchat, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
 
@@ -24,28 +23,51 @@ const schemaVente = z.object({
       montant: z.number().int().positive().max(100_000_000).optional(),
       // Bouteilles consignées : vrai si le client rapporte autant de vides (pas de consigne à payer)
       videsRapportes: z.boolean().default(false),
+      // Prix de l'unité affiché au vendeur : sert seulement aux ventes faites hors ligne
+      prixVu: z.number().int().min(0).max(1_000_000_000).optional(),
     }))
     .min(1, "err.panierVide").max(200),
   modePaiement: z.enum(["especes", "mobile_money", "carte", "credit"]),
   client: z.string().trim().max(100).optional(),
+  // Identifiant créé par le téléphone : la même vente envoyée deux fois n'est enregistrée qu'une fois
+  ref: z.string().regex(/^[A-Za-z0-9-]{16,64}$/),
+  // Vente déjà faite sans réseau : secondes écoulées depuis (et non une date : l'horloge du téléphone peut être fausse)
+  horsLigne: z.object({ age: z.number().min(0).max(1e10) }).optional(),
 });
+const AGE_MAX = 90 * 86400;
 
 export type ResultatVente =
   | { ok: true; venteId: number; total: number; consigne: number }
-  | { ok: false; erreur: string; vars?: Record<string, string | number> }; // erreur = clé de traduction
+  | { ok: false; erreur: string; vars?: Record<string, string | number>; panne?: true }; // erreur = clé de traduction
 
 /** Erreur métier portant une clé de traduction. */
 class ErreurVente extends Error {
   constructor(public cle: string, public vars?: Record<string, string | number>) { super(cle); }
 }
 
-export async function enregistrerVente(donnees: unknown): Promise<ResultatVente> {
-  const s = await exigerSession();
-  if (await abonnementBloque(s)) return { ok: false, erreur: "err.abonnementExpire" };
-  const argent = await obtenirArgent();
+/**
+ * Enregistre une vente (caisse en ligne, ou vente faite hors ligne puis envoyée).
+ * Hors ligne, la marchandise est déjà partie et l'argent déjà encaissé : on ne refuse pas pour un stock insuffisant ou un prix
+ * changé entre-temps, on enregistre ce qui s'est passé et on le signale au gérant (ventes.alerte).
+ */
+export async function enregistrerVente(s: Session, donnees: unknown): Promise<ResultatVente> {
   const r = schemaVente.safeParse(donnees);
   if (!r.success) return { ok: false, erreur: r.error.issues[0].message };
-  const { lignes, modePaiement, client } = r.data;
+  const { lignes, modePaiement, client, ref } = r.data;
+  const horsLigne = Boolean(r.data.horsLigne);
+  const age = Math.min(r.data.horsLigne?.age ?? 0, AGE_MAX);
+
+  const dejaFaite = async (): Promise<ResultatVente | null> => {
+    const [v] = await sql`SELECT id, total, consigne FROM ventes WHERE boutique_id = ${s.boutiqueId} AND ref_client = ${ref}`;
+    return v ? { ok: true, venteId: v.id, total: v.total, consigne: v.consigne } : null;
+  };
+  const deja = await dejaFaite();
+  if (deja) return deja;
+
+  // Une vente faite hors ligne quand l'abonnement était encore valable reste acceptée
+  const abo = await etatAbonnement(s);
+  if (!abo.actif && !(horsLigne && abo.fin.getTime() >= Date.now() - age * 1000)) return { ok: false, erreur: "err.abonnementExpire" };
+  const argent = await obtenirArgent();
   if (modePaiement === "credit" && !client) {
     return { ok: false, erreur: "err.clientCredit" };
   }
@@ -54,6 +76,7 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
     const res = await sql.begin(async (tx) => {
       let total = 0;
       let benefice = 0;
+      const alerteStock = new Set<string>(), alertePrix = new Set<string>();
       // Consigne par produit (l'argent de consigne n'entre ni dans le total des ventes ni dans le bénéfice)
       const consignes = new Map<number, { nom: string; bouteilles: number; casiers: number; montant: number }>();
       const details: { id: number; nom: string; q: number; pv: number; pa: number; unite: string | null; qs: number; montant: number | null }[] = [];
@@ -65,7 +88,7 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
         const [p] = await tx`
           SELECT id, nom, prix_vente, prix_achat, stock, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,
                  unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros
-          FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND actif FOR UPDATE`;
+          FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND (actif OR ${horsLigne}) FOR UPDATE`;
         if (!p) throw new ErreurVente("err.produitIntrouvable");
         produits.set(id, p);
       }
@@ -77,8 +100,10 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
         if ((l.unite === "gros" && !detail) || (l.unite === "moyen" && !aNiveauMoyen(p))) throw new ErreurVente("err.produitIntrouvable");
         const fraction = l.montant != null || !Number.isInteger(l.quantite);
         // Fractions et montants : seulement pour l'unité de détail d'un produit « fractionnable » (kg, litre…)
-        if (fraction && (!p.fractionnable || l.unite !== "detail")) throw new ErreurVente("err.fractionInterdite", { nom: p.nom });
-        const pv = prixNiveau(p, l.unite);
+        if (fraction && ((!p.fractionnable && !horsLigne) || l.unite !== "detail")) throw new ErreurVente("err.fractionInterdite", { nom: p.nom });
+        const prixActuel = prixNiveau(p, l.unite);
+        const pv = horsLigne ? l.prixVu ?? prixActuel : prixActuel;
+        if (pv !== prixActuel) alertePrix.add(p.nom);
         let quantite = r3(l.quantite);
         let montantLigne: number;
         if (l.montant != null) {
@@ -91,7 +116,10 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
         if (quantite <= 0) throw new ErreurVente("err.quantite");
         const qs = unitesDeStock(p, quantite, l.unite);
         besoin.set(p.id, r3((besoin.get(p.id) ?? 0) + qs));
-        if (r3(p.stock) < besoin.get(p.id)!) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: texteStock(p.stock, p) });
+        if (r3(p.stock) < besoin.get(p.id)!) {
+          if (!horsLigne) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: texteStock(p.stock, p) });
+          alerteStock.add(p.nom);
+        }
         const cout = coutAchat(p, quantite, l.unite);
         const unite = detail ? nomNiveau(p, l.unite) : (p.unite || null);
         total += montantLigne;
@@ -107,25 +135,27 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
       }
 
       const totalConsigne = [...consignes.values()].reduce((a, c) => a + c.montant, 0);
+      const alerte = alerteStock.size + alertePrix.size > 0 ? { stock: [...alerteStock], prix: [...alertePrix] } : null;
       const [v] = await tx`
-        INSERT INTO ventes (boutique_id, utilisateur_id, total, benefice, mode_paiement, client, consigne)
-        VALUES (${s.boutiqueId}, ${s.utilisateurId}, ${total}, ${benefice}, ${modePaiement}, ${client || null}, ${totalConsigne})
+        INSERT INTO ventes (boutique_id, utilisateur_id, total, benefice, mode_paiement, client, consigne, ref_client, hors_ligne, alerte, created_at)
+        VALUES (${s.boutiqueId}, ${s.utilisateurId}, ${total}, ${benefice}, ${modePaiement}, ${client || null}, ${totalConsigne},
+                ${ref}, ${horsLigne}, ${alerte ? tx.json(alerte) : null}, now() - make_interval(secs => ${age}))
         RETURNING id`;
       for (const [produitId, c] of consignes) {
-        await tx`INSERT INTO consignes (boutique_id, produit_id, nom_produit, vente_id, client, type, bouteilles, casiers, montant)
-                 VALUES (${s.boutiqueId}, ${produitId}, ${c.nom}, ${v.id}, ${client || null}, 'encaissee', ${c.bouteilles}, ${c.casiers}, ${c.montant})`;
+        await tx`INSERT INTO consignes (boutique_id, produit_id, nom_produit, vente_id, client, type, bouteilles, casiers, montant, utilisateur_id, created_at)
+                 VALUES (${s.boutiqueId}, ${produitId}, ${c.nom}, ${v.id}, ${client || null}, 'encaissee', ${c.bouteilles}, ${c.casiers}, ${c.montant}, ${s.utilisateurId}, now() - make_interval(secs => ${age}))`;
       }
 
       for (const d of details) {
         await tx`INSERT INTO lignes_vente (vente_id, produit_id, nom_produit, quantite, prix_unitaire, prix_achat, unite, quantite_stock, montant)
                  VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa}, ${d.unite}, ${d.qs}, ${d.montant})`;
-        await tx`UPDATE produits SET stock = stock - ${d.qs} WHERE id = ${d.id}`;
+        await tx`UPDATE produits SET stock = GREATEST(0, stock - ${d.qs}) WHERE id = ${d.id}`;
       }
       if (modePaiement === "credit") {
         const articles = details.map((d) => `${d.nom} × ${texteQte(d.q)}`).join(", ");
         const texteConsigne = totalConsigne > 0 ? ` + consigne ${argent(totalConsigne)}` : "";
-        await tx`INSERT INTO dettes (boutique_id, type, personne, montant, description, vente_id)
-                 VALUES (${s.boutiqueId}, 'client', ${client!}, ${total + totalConsigne}, ${`N°${v.id} : ${articles}${texteConsigne}`}, ${v.id})`;
+        await tx`INSERT INTO dettes (boutique_id, type, personne, montant, description, vente_id, date_dette)
+                 VALUES (${s.boutiqueId}, 'client', ${client!}, ${total + totalConsigne}, ${`N°${v.id} : ${articles}${texteConsigne}`}, ${v.id}, (now() - make_interval(secs => ${age}))::date)`;
       }
       return { venteId: v.id as number, total, consigne: totalConsigne };
     });
@@ -138,7 +168,9 @@ export async function enregistrerVente(donnees: unknown): Promise<ResultatVente>
     return { ok: true, ...res };
   } catch (e) {
     if (e instanceof ErreurVente) return { ok: false, erreur: e.cle, vars: e.vars };
+    // Deux envois simultanés de la même vente : le second retrouve la vente du premier
+    if ((e as { code?: string }).code === "23505") { const v = await dejaFaite(); if (v) return v; }
     console.error("[ventes]", e);
-    return { ok: false, erreur: "commun.erreurInconnue" };
+    return { ok: false, erreur: "commun.erreurInconnue", panne: true };
   }
 }

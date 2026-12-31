@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import { CATEGORIES_DEPENSE } from "@/lib/format";
 import type { EtatForm } from "./auth";
@@ -16,7 +16,7 @@ const schemaDepense = z.object({
 });
 
 export async function ajouterDepense(_: EtatForm, fd: FormData): Promise<EtatForm> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const r = schemaDepense.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
@@ -29,7 +29,7 @@ export async function ajouterDepense(_: EtatForm, fd: FormData): Promise<EtatFor
 }
 
 export async function supprimerDepense(fd: FormData) {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return;
   await sql`DELETE FROM depenses WHERE id = ${Number(fd.get("id"))} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/depenses");

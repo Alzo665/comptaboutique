@@ -5,13 +5,13 @@ import { DUREES_MOIS, etatAbonnement, MOYENS, numeroPaiement, numeroWhatsapp, PR
 import { sql } from "@/lib/db";
 import { dateCourte, fcfa } from "@/lib/format";
 import { obtenirT } from "@/lib/i18n/serveur";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { EnTetePage } from "@/components/Page";
 
 export const dynamic = "force-dynamic";
 
 export default async function Abonnement() {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const t = await obtenirT();
   const [etat, [u], demandes] = await Promise.all([
     etatAbonnement(s),

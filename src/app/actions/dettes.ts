@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import { obtenirArgent } from "@/lib/devise";
 import type { EtatForm } from "./auth";
@@ -26,7 +26,7 @@ function rafraichir() {
 }
 
 export async function ajouterDette(_: EtatForm, fd: FormData): Promise<EtatForm> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const r = schemaDette.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
@@ -50,7 +50,7 @@ const schemaPaiement = z.object({
  * Une dette payée en partie est coupée en deux : la part payée (remboursée, gardée dans l'historique) et le reste dû.
  */
 export async function enregistrerPaiementDette(_: EtatForm, fd: FormData): Promise<EtatForm> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
   const r = schemaPaiement.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
@@ -87,7 +87,7 @@ export async function enregistrerPaiementDette(_: EtatForm, fd: FormData): Promi
 
 /** Coche / décoche « remboursée ». */
 export async function basculerRemboursement(id: number, rembourse: boolean) {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return;
   await sql`
     UPDATE dettes SET rembourse = ${rembourse},
@@ -97,7 +97,7 @@ export async function basculerRemboursement(id: number, rembourse: boolean) {
 }
 
 export async function supprimerDette(fd: FormData) {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   if (await abonnementBloque(s)) return;
   await sql`DELETE FROM dettes WHERE id = ${Number(fd.get("id"))} AND boutique_id = ${s.boutiqueId}`;
   rafraichir();

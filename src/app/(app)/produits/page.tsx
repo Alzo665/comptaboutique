@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { valeurStock } from "@/lib/unites";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { ValeurMarchandise } from "@/components/ValeurMarchandise";
@@ -12,7 +12,7 @@ import { GestionProduits, type Produit } from "./GestionProduits";
 export const dynamic = "force-dynamic";
 
 export default async function PageProduits() {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const produits = await sql<Produit[]>`
     SELECT id, nom, categorie, prix_achat, prix_vente, stock, seuil_alerte,
            unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,

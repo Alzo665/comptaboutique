@@ -13,6 +13,10 @@ Application web de gestion pour petites boutiques (Afrique francophone) : stock,
 - **Dettes** : ce que les clients me doivent et ce que je dois aux fournisseurs, case à cocher « remboursée », échéances et retards ; une vente « À crédit » crée la dette automatiquement
 - **Tableau de bord** : ventes, marge brute, dépenses et bénéfice net du jour et du mois, ruptures, meilleures ventes
 
+- **Vendeurs** : un compte par vendeur (caisse, consignes et ses propres ventes seulement) ; le gérant crée, bloque, change le mot de passe
+- **Mode hors ligne** : la caisse s'ouvre et enregistre les ventes sans réseau, puis les envoie au retour d'Internet, sans doublon. La caisse doit avoir été ouverte une fois avec Internet. Seule la caisse fonctionne hors ligne.
+- **Rapport du mois** : bilan par jour, paiement, vendeur, produit et dépense, à télécharger en PDF ou Excel
+
 Technologies : Next.js 15, PostgreSQL, Tailwind CSS.
 
 ## Mettre en ligne sur Vercel (gratuit)
@@ -37,7 +41,4 @@ npm run dev                  # http://localhost:3000
 
 ## Prochaines étapes possibles
 
-- Plusieurs vendeurs par boutique (rôles gérant / vendeur)
 - Reçu imprimable / envoi par WhatsApp
-- Rapports exportables (PDF, Excel)
-- Mode hors ligne

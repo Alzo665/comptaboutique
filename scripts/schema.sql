@@ -188,3 +188,17 @@ ALTER TABLE produits ADD COLUMN IF NOT EXISTS icone TEXT;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo BYTEA;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo_type TEXT;
 ALTER TABLE produits ADD COLUMN IF NOT EXISTS photo_v INTEGER NOT NULL DEFAULT 0;
+
+-- Comptes vendeurs : role = 'proprietaire' (gérant) ou 'vendeur'. Un vendeur bloqué ne peut plus se connecter.
+-- session_v change quand le gérant remplace le mot de passe : les téléphones déjà connectés sont déconnectés.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS actif BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS session_v INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS utilisateurs_boutique_idx ON utilisateurs(boutique_id);
+ALTER TABLE consignes ADD COLUMN IF NOT EXISTS utilisateur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL;
+
+-- Mode hors ligne : ref_client identifie la vente dès le téléphone ; la renvoyer ne crée jamais de doublon.
+-- alerte = ce que le gérant doit vérifier : {"stock": [noms], "prix": [noms]}
+ALTER TABLE ventes ADD COLUMN IF NOT EXISTS ref_client TEXT;
+ALTER TABLE ventes ADD COLUMN IF NOT EXISTS hors_ligne BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE ventes ADD COLUMN IF NOT EXISTS alerte JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS ventes_ref_client_idx ON ventes(boutique_id, ref_client) WHERE ref_client IS NOT NULL;

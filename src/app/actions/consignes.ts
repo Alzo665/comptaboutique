@@ -37,8 +37,8 @@ export async function rembourserConsigne(_: EtatForm, fd: FormData): Promise<Eta
       return { erreur: "err.consigneTropDeVides", vars: { b: String(enCours.bouteilles), c: String(enCours.casiers) } } as EtatForm;
     }
     const montant = bouteilles * (p.consigne ?? 0) + casiers * (p.consigne_gros ?? 0);
-    await tx`INSERT INTO consignes (boutique_id, produit_id, nom_produit, client, type, bouteilles, casiers, montant)
-             VALUES (${s.boutiqueId}, ${p.id}, ${p.nom}, ${client || null}, 'remboursee', ${bouteilles}, ${casiers}, ${montant})`;
+    await tx`INSERT INTO consignes (boutique_id, produit_id, nom_produit, client, type, bouteilles, casiers, montant, utilisateur_id)
+             VALUES (${s.boutiqueId}, ${p.id}, ${p.nom}, ${client || null}, 'remboursee', ${bouteilles}, ${casiers}, ${montant}, ${s.utilisateurId})`;
     revalidatePath("/consignes");
     return { ok: "ok.consigneRemboursee", vars: { montant: (await obtenirArgent())(montant) } } as EtatForm;
   });

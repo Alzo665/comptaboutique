@@ -1,11 +1,11 @@
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { GestionDettes, type Dette } from "./GestionDettes";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageDettes() {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const dettes = await sql<Dette[]>`
     SELECT id, type, personne, telephone, montant, description,
            to_char(date_dette, 'YYYY-MM-DD') AS date_dette,

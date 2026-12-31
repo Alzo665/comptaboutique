@@ -24,8 +24,9 @@ export default async function PageConsignes() {
       WHERE p.boutique_id = ${s.boutiqueId}
         AND ((p.actif AND (COALESCE(p.consigne, 0) > 0 OR COALESCE(p.consigne_gros, 0) > 0)) OR c.id IS NOT NULL)
       GROUP BY p.id ORDER BY p.nom`,
-    sql`SELECT id, nom_produit, client, type, bouteilles, casiers, montant, vente_id, created_at
-        FROM consignes WHERE boutique_id = ${s.boutiqueId} ORDER BY created_at DESC, id DESC LIMIT 100`,
+    sql`SELECT c.id, c.nom_produit, c.client, c.type, c.bouteilles, c.casiers, c.montant, c.vente_id, c.created_at, u.nom AS vendeur
+        FROM consignes c LEFT JOIN utilisateurs u ON u.id = c.utilisateur_id
+        WHERE c.boutique_id = ${s.boutiqueId} ORDER BY c.created_at DESC, c.id DESC LIMIT 100`,
   ]);
   const totalArgent = produits.reduce((a, p) => a + p.encaisse, 0);
   const totalBouteilles = produits.reduce((a, p) => a + p.bouteilles, 0);
@@ -38,7 +39,7 @@ export default async function PageConsignes() {
       {produits.length === 0 ? (
         <div className="carte">
           <Vide icone={BottleWine} texte={t("consigne.aucunProduit")}
-            action={<Link href="/produits" className="btn-sec">{t("consigne.allerStock")}<ArrowRight size={16} className="rtl:rotate-180" aria-hidden /></Link>} />
+            action={s.role === "proprietaire" ? <Link href="/produits" className="btn-sec">{t("consigne.allerStock")}<ArrowRight size={16} className="rtl:rotate-180" aria-hidden /></Link> : undefined} />
         </div>
       ) : (
         <>
@@ -99,7 +100,7 @@ export default async function PageConsignes() {
                           </span>
                           {m.vente_id ? <span className="ms-1 font-mono text-xs text-encre-400">#{m.vente_id}</span> : null}
                         </td>
-                        <td className="text-sm text-encre-700">{m.client ?? ""}</td>
+                        <td className="text-sm text-encre-700">{m.client ?? ""}{m.vendeur && <span className="block text-xs text-encre-400">{t("vendeurs.par", { nom: m.vendeur })}</span>}</td>
                         <td className={`montant pe-5 text-end font-semibold ${m.type === "encaissee" ? "text-marque-700" : "text-red-600"}`}>
                           {m.type === "encaissee" ? "+" : "−"} {fcfa(m.montant)}
                         </td>

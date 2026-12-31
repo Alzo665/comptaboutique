@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import { exigerSession } from "@/lib/session";
 import Link from "next/link";
-import { ChevronRight, CircleCheck, Coins, CreditCard, KeyRound, Lock, Phone, Store } from "lucide-react";
+import { ChevronRight, CircleCheck, Coins, CreditCard, FileText, KeyRound, Lock, Phone, Store, Users } from "lucide-react";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { etatAbonnement } from "@/lib/abonnement";
 import { dateCourte } from "@/lib/format";
@@ -20,6 +20,7 @@ export default async function Compte({
   const s = await exigerSession();
   const t = await obtenirT();
   const abo = await etatAbonnement(s);
+  const gerant = s.role === "proprietaire";
   const { bienvenue, reinitialise } = await searchParams;
   const [u] = await sql`SELECT telephone, code_secours IS NOT NULL AS a_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
 
@@ -44,7 +45,8 @@ export default async function Compte({
         </div>
       </section>
 
-      {/* Abonnement */}
+      {/* Réservé au gérant */}
+      {gerant && <>
       <Link href="/abonnement" className="carte-lien group flex items-center gap-4">
         <PastilleIcone icone={CreditCard} teinte={abo.actif ? "marque" : "rouge"} />
         <div className="min-w-0 flex-1">
@@ -56,6 +58,18 @@ export default async function Compte({
         <ChevronRight size={20} className="text-encre-300 transition group-hover:translate-x-0.5 group-hover:text-marque-600 rtl:rotate-180" aria-hidden />
       </Link>
 
+      {[{ href: "/vendeurs", icone: Users, titre: t("vendeurs.titre"), aide: t("vendeurs.lienAide") },
+        { href: "/rapports", icone: FileText, titre: t("rapport.titre"), aide: t("rapport.lienAide") }].map((l) => (
+        <Link key={l.href} href={l.href} className="carte-lien group flex items-center gap-4">
+          <PastilleIcone icone={l.icone} teinte="ciel" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-encre-900">{l.titre}</p>
+            <p className="mt-0.5 text-sm text-encre-500">{l.aide}</p>
+          </div>
+          <ChevronRight size={20} className="text-encre-300 transition group-hover:translate-x-0.5 group-hover:text-marque-600 rtl:rotate-180" aria-hidden />
+        </Link>
+      ))}
+
       <div className="grid gap-6 md:grid-cols-2">
         <section className="carte">
           <TitreSection titre={t("compte.codeTitre")} icone={KeyRound} teinte="or" />
@@ -66,6 +80,7 @@ export default async function Compte({
           <ChoixDevise />
         </section>
       </div>
+      </>}
 
       <section className="carte">
         <TitreSection titre={t("compte.changerTitre")} icone={Lock} />

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { estAdmin, PRIX_MENSUEL } from "@/lib/abonnement";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant, exigerSession } from "@/lib/session";
 import type { EtatForm } from "./auth";
 
 const schema = z.object({
@@ -16,7 +16,7 @@ const schema = z.object({
 
 /** Le boutiquier déclare avoir payé (possible même quand l'abonnement est terminé). Le montant ne vient jamais du navigateur. */
 export async function declarerPaiement(_: EtatForm, fd: FormData): Promise<EtatForm> {
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const r = schema.safeParse(Object.fromEntries(fd));
   if (!r.success) return { erreur: r.error.issues[0].message };
   const d = r.data;

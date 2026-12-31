@@ -1,6 +1,6 @@
 import { CalendarDays, Receipt, Trash2, Wallet } from "lucide-react";
 import { sql } from "@/lib/db";
-import { exigerSession } from "@/lib/session";
+import { exigerGerant } from "@/lib/session";
 import { dateCourte } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PageDepenses() {
   const fcfa = await obtenirArgent();
-  const s = await exigerSession();
+  const s = await exigerGerant();
   const t = await obtenirT();
   const [depenses, parCategorie] = await Promise.all([
     sql`SELECT id, libelle, categorie, montant, date_depense FROM depenses

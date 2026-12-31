@@ -47,15 +47,16 @@ export async function connecter(_: EtatForm, fd: FormData): Promise<EtatForm> {
   if (!telephone || !motDePasse) return { erreur: "err.champsVides" };
 
   const [u] = await sql`
-    SELECT u.id, u.nom, u.mot_de_passe, u.boutique_id, b.nom AS boutique
+    SELECT u.id, u.nom, u.mot_de_passe, u.boutique_id, u.role, u.actif, u.session_v, b.nom AS boutique
     FROM utilisateurs u JOIN boutiques b ON b.id = u.boutique_id
     WHERE u.telephone = ${telephone}`;
   if (!u || !(await bcrypt.compare(motDePasse, u.mot_de_passe))) {
     return { erreur: "err.connexion" };
   }
+  if (!u.actif) return { erreur: "err.compteBloque" };
 
-  await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: u.nom, boutique: u.boutique });
-  redirect("/tableau-de-bord");
+  await creerSession({ utilisateurId: u.id, boutiqueId: u.boutique_id, nom: u.nom, boutique: u.boutique, v: u.session_v });
+  redirect(u.role === "vendeur" ? "/ventes" : "/tableau-de-bord");
 }
 
 export async function deconnecter() {
