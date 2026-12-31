@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowRight, Banknote, FileText, BottleWine, CircleCheck, HandCoins, KeyRound, Package, Plus, Receipt, ShoppingCart,
+  ArrowRight, Banknote, ChevronDown, FileText, BottleWine, CircleCheck, HandCoins, KeyRound, Package, Receipt, ShoppingCart,
   TrendingDown, TrendingUp, TriangleAlert, Trophy, Wallet,
 } from "lucide-react";
 import { CarteRaccourci, EnTetePage, Stat, TitreSection, Valeur, Vide } from "@/components/Page";
@@ -13,6 +13,7 @@ import { dateHeure } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { lireLangue, obtenirT } from "@/lib/i18n/serveur";
 import { CarteQr } from "@/components/CarteQr";
+import { Aide } from "@/components/Aide";
 import { BoutonInstaller } from "@/components/BoutonInstaller";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,9 @@ export default async function TableauDeBord() {
 
   const [compte] = await sql`SELECT code_secours IS NULL AS sans_code FROM utilisateurs WHERE id = ${s.utilisateurId}`;
 
+  const [{ nb: nbProduits, vendu: aVendu }] = await sql`
+    SELECT (SELECT COUNT(*)::int FROM produits WHERE boutique_id = ${b} AND actif) AS nb, EXISTS (SELECT 1 FROM ventes WHERE boutique_id = ${b}) AS vendu`;
+
   const netJour = jour.benef - depJour.total;
   const netMois = mois.benef - depMois.total;
 
@@ -79,10 +83,40 @@ export default async function TableauDeBord() {
       <EnTetePage
         surtitre={<span className="first-letter:uppercase">{dateDuJour}</span>}
         titre={t("tdb.bonjour", { nom: s.nom.split(" ")[0] })}
-        action={<Link href="/ventes" className="btn"><Plus size={18} strokeWidth={2.4} aria-hidden />{t("tdb.nouvelleVente")}</Link>}
       />
 
-      <BoutonInstaller className="-mt-2 [&>button]:border [&>button]:border-encre-200 [&>button]:bg-white [&>button]:px-4 [&>button]:py-2.5 [&>button]:text-sm [&>button]:text-encre-800" />
+      {/* Les quatre gestes de tous les jours */}
+      <nav className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label={t("tdb.queFaire")}>
+        {[
+          { href: "/ventes", icone: ShoppingCart, texte: t("tdb.jeVends"), style: "bg-marque-700 text-white hover:bg-marque-800", rond: "bg-white/15" },
+          { href: "/produits?ajouter=1", icone: Package, texte: t("tdb.jAjoute"), style: "bg-white text-encre-900 ring-1 ring-encre-200 hover:ring-marque-300", rond: "bg-marque-50 text-marque-700" },
+          { href: "/depenses", icone: Wallet, texte: t("tdb.jAiDepense"), style: "bg-white text-encre-900 ring-1 ring-encre-200 hover:ring-or-300", rond: "bg-or-50 text-or-700" },
+          { href: "/dettes", icone: HandCoins, texte: t("tdb.onMeDoitArgent"), style: "bg-white text-encre-900 ring-1 ring-encre-200 hover:ring-sky-300", rond: "bg-sky-50 text-sky-700" },
+        ].map(({ href, icone: Icone, texte, style, rond }) => (
+          <Link key={href} href={href} className={`flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl p-4 text-center text-base font-semibold leading-snug shadow-carte transition active:translate-y-px ${style}`}>
+            <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${rond}`}><Icone size={28} aria-hidden /></span>{texte}
+          </Link>
+        ))}
+      </nav>
+
+      {/* Nouvelle boutique : par quoi commencer */}
+      {(nbProduits === 0 || !aVendu) && (
+        <section className="carte">
+          <h2 className="titre-section">{t("guide.titre")}</h2>
+          <ol className="mt-4 space-y-2">
+            {[{ fait: nbProduits > 0, href: "/produits?ajouter=1", texte: t("guide.1") }, { fait: aVendu, href: "/ventes", texte: t("guide.2") }, { fait: false, href: null, texte: t("guide.3") }].map((e, i) => {
+              const contenu = <>
+                <span className={`montant flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${e.fait ? "bg-marque-600 text-white" : "bg-encre-100 text-encre-600"}`}>{e.fait ? <CircleCheck size={18} aria-hidden /> : i + 1}</span>
+                <span className={`flex-1 text-[0.9375rem] ${e.fait ? "text-encre-400 line-through" : "font-medium text-encre-800"}`}>{e.texte}</span>
+              </>;
+              return <li key={i}>{e.href && !e.fait
+                ? <Link href={e.href} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-encre-50">{contenu}<ArrowRight size={18} className="text-marque-600 rtl:rotate-180" aria-hidden /></Link>
+                : <div className="flex items-center gap-3 p-2">{contenu}</div>}</li>;
+            })}
+          </ol>
+        </section>
+      )}
+      <Aide page="accueil" />
 
       {/* Aujourd'hui */}
       <section aria-labelledby="titre-jour">
@@ -100,18 +134,43 @@ export default async function TableauDeBord() {
               </div>
               <div>
                 <p className={`montant text-[2.5rem] font-semibold leading-none sm:text-5xl ${netJour >= 0 ? "text-white" : "text-red-300"}`}><Valeur v={fcfa(netJour)} /></p>
-                <p className="mt-3 text-sm text-marque-100/60">{t("tdb.nbVentes", { n: jour.nb })}</p>
+                <p className="mt-3 text-sm text-marque-100/70">{t("tdb.explication")}</p>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-1 xl:grid-cols-2">
-            <Stat libelle={t("tdb.ventes")} valeur={fcfa(jour.ca)} icone={ShoppingCart} teinte="marque" className="col-span-2 lg:col-span-1 xl:col-span-2" />
+            <Stat libelle={t("tdb.ventes")} valeur={fcfa(jour.ca)} detail={t("tdb.nbVentes", { n: jour.nb })} icone={ShoppingCart} teinte="marque" className="col-span-2 lg:col-span-1 xl:col-span-2" />
             <Stat libelle={t("tdb.margeBrute")} valeur={fcfa(jour.benef)} icone={TrendingUp} teinte="ciel" />
             <Stat libelle={t("tdb.depenses")} valeur={fcfa(depJour.total)} icone={Wallet} teinte="or" />
           </div>
         </div>
       </section>
 
+      {ruptures.length > 0 && (
+        <section className="carte">
+          <TitreSection titre={t("tdb.stockBas")} icone={TriangleAlert} teinte="or"
+            action={<Link href="/produits" className="btn-fantome"><span className="hidden sm:inline">{t("nav.stock")}</span><ArrowRight size={15} className="rtl:rotate-180" aria-hidden /></Link>} />
+          {ruptures.length === 0 ? (
+            <Vide compact icone={CircleCheck} texte={t("tdb.aucuneAlerte")} />
+          ) : (
+            <ul className="-mx-2 divide-y divide-encre-100">
+              {ruptures.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-2 py-2.5">
+                  <ImageProduit p={{ id: p.id, nom: p.nom, icone: p.icone, photo_v: p.photo_v }} taille={36} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-encre-800">{p.nom}</span>
+                  <span className={p.stock === 0 ? "badge-danger" : "badge-alerte"}>
+                    {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: texteStock(p.stock, p as unknown as Conditionnement) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <details className="group">
+        <summary className="btn-sec w-full cursor-pointer list-none py-3 [&::-webkit-details-marker]:hidden">{t("commun.voirPlus")}<ChevronDown size={18} className="transition group-open:rotate-180" aria-hidden /></summary>
+        <div className="mt-8 space-y-8 sm:space-y-10">
       {/* Ce mois-ci */}
       <section aria-labelledby="titre-mois">
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -143,27 +202,7 @@ export default async function TableauDeBord() {
         )}
       </div>
 
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-        <section className="carte">
-          <TitreSection titre={t("tdb.stockBas")} icone={TriangleAlert} teinte="or"
-            action={<Link href="/produits" className="btn-fantome"><span className="hidden sm:inline">{t("nav.stock")}</span><ArrowRight size={15} className="rtl:rotate-180" aria-hidden /></Link>} />
-          {ruptures.length === 0 ? (
-            <Vide compact icone={CircleCheck} texte={t("tdb.aucuneAlerte")} />
-          ) : (
-            <ul className="-mx-2 divide-y divide-encre-100">
-              {ruptures.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 px-2 py-2.5">
-                  <ImageProduit p={{ id: p.id, nom: p.nom, icone: p.icone, photo_v: p.photo_v }} taille={36} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-encre-800">{p.nom}</span>
-                  <span className={p.stock === 0 ? "badge-danger" : "badge-alerte"}>
-                    {p.stock === 0 ? t("commun.rupture") : t("tdb.restants", { n: texteStock(p.stock, p as unknown as Conditionnement) })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
+      <div>
         <section className="carte">
           <TitreSection titre={t("tdb.meilleures")} icone={Trophy} teinte="marque" />
           {top.length === 0 ? (
@@ -216,7 +255,10 @@ export default async function TableauDeBord() {
           </div>
         )}
       </section>
+      <BoutonInstaller className="-mt-2 [&>button]:border [&>button]:border-encre-200 [&>button]:bg-white [&>button]:px-4 [&>button]:py-2.5 [&>button]:text-sm [&>button]:text-encre-800" />
       <CarteQr t={t} />
+        </div>
+      </details>
     </div>
   );
 }

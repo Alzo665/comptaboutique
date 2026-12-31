@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { exigerGerant } from "@/lib/session";
+import { exigerGerant, exigerSession } from "@/lib/session";
 import { abonnementBloque } from "@/lib/abonnement";
 import type { EtatForm } from "./auth";
 import { EMOJIS } from "@/lib/icones";
-import { aNiveauMoyen, facteur, nomNiveau, r3, texteQte, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
+import { aNiveauMoyen, facteur, nomNiveau, nomsProduit, r3, texteQte, venteAuDetail, type Conditionnement, type Niveau } from "@/lib/unites";
 
 const entier = z.coerce.number().int("err.entier").min(0, "err.negatif").max(1_000_000_000, "err.quantite");
 /** Montant facultatif : champ vide = 0. */
@@ -49,6 +49,11 @@ const schemaMoyen = z.object({
   stockMoyen: entier,
 });
 
+/** Petites mesures : « verre », 20 dans 1 kg, 50 F. */
+const schemaMesures = z.array(z.object({
+  nom: z.string().trim().min(1).max(20), parts: z.number().min(1).max(100000), prix: z.number().int().min(1).max(100_000_000),
+})).max(8);
+
 export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<EtatForm> {
   const s = await exigerGerant();
   if (await abonnementBloque(s)) return { erreur: "err.abonnementExpire" };
@@ -63,6 +68,16 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
   if (!consigneOk.success) return { erreur: consigneOk.error.issues[0].message };
   const consigne = fd.get("aConsigne") === "on" ? consigneOk.data.consigne || null : null;
   const consigneGros = fd.get("aConsigne") === "on" && fd.get("detail") === "on" ? consigneOk.data.consigneGros || null : null;
+
+  // Les mots du commerçant : autres noms et petites mesures
+  const autresNoms = String(brut.autresNoms ?? "").split(",").map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 15).join(", ") || null;
+  let mesures: z.infer<typeof schemaMesures>;
+  try {
+    const m = schemaMesures.safeParse(JSON.parse(String(brut.mesures || "[]")));
+    if (!m.success) return { erreur: "err.mesure" };
+    mesures = m.data;
+  } catch { return { erreur: "err.mesure" }; }
+  if (new Set(mesures.map((m) => m.nom.toLowerCase())).size < mesures.length) return { erreur: "err.mesureDouble" };
 
   let v: { unite: string; uniteGros: string | null; contenance: number | null; prixAchat: number; prixVente: number;
     prixAchatGros: number | null; prixVenteGros: number | null; stock: number; seuil: number;
@@ -106,8 +121,6 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
   }
 
   if (v.stock > 2_000_000_000 || v.seuil > 2_000_000_000) return { erreur: "err.quantite" };
-  // Virgule seulement pour un produit vendu en fractions (kg, litre…)
-  if (!fractionnable && (!Number.isInteger(v.stock) || !Number.isInteger(v.seuil))) return { erreur: "err.virguleInterdite" };
   v.stock = r3(v.stock);
 
   if (id) {
@@ -118,7 +131,8 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
         prix_achat_gros = ${v.prixAchatGros}, prix_vente_gros = ${v.prixVenteGros},
         stock = ${v.stock}, seuil_alerte = ${v.seuil}, fractionnable = ${fractionnable},
         unite_moyen = ${v.uniteMoyen}, contenance_moyen = ${v.contenanceMoyen}, prix_vente_moyen = ${v.prixVenteMoyen},
-        consigne = ${consigne}, consigne_gros = ${consigneGros}, icone = ${icone}
+        consigne = ${consigne}, consigne_gros = ${consigneGros}, icone = ${icone},
+        autres_noms = ${autresNoms}, mesures = ${sql.json(mesures)}
       WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
     if (photoAction === "nouvelle") {
       await sql`UPDATE produits SET photo = ${photo}, photo_type = ${photoType}, photo_v = photo_v + 1
@@ -130,11 +144,11 @@ export async function enregistrerProduit(_: EtatForm, fd: FormData): Promise<Eta
     await sql`
       INSERT INTO produits (boutique_id, nom, categorie, unite, unite_gros, contenance, prix_achat, prix_vente,
         prix_achat_gros, prix_vente_gros, stock, seuil_alerte, fractionnable, unite_moyen, contenance_moyen, prix_vente_moyen,
-        consigne, consigne_gros, icone, photo, photo_type, photo_v)
+        consigne, consigne_gros, icone, photo, photo_type, photo_v, autres_noms, mesures)
       VALUES (${s.boutiqueId}, ${nom.data}, ${categorie}, ${v.unite}, ${v.uniteGros}, ${v.contenance}, ${v.prixAchat},
         ${v.prixVente}, ${v.prixAchatGros}, ${v.prixVenteGros}, ${v.stock}, ${v.seuil}, ${fractionnable},
         ${v.uniteMoyen}, ${v.contenanceMoyen}, ${v.prixVenteMoyen}, ${consigne}, ${consigneGros},
-        ${icone}, ${photo}, ${photoType}, ${photo ? 1 : 0})`;
+        ${icone}, ${photo}, ${photoType}, ${photo ? 1 : 0}, ${autresNoms}, ${sql.json(mesures)})`;
   }
   revalidatePath("/produits");
   revalidatePath("/ventes");
@@ -152,8 +166,6 @@ export async function reapprovisionner(_: EtatForm, fd: FormData): Promise<EtatF
   const c = p as unknown as Conditionnement & { fractionnable: boolean };
   const demande = fd.get("unite");
   const niveau: Niveau = demande === "detail" ? "detail" : demande === "moyen" && aNiveauMoyen(c) ? "moyen" : venteAuDetail(c) ? "gros" : "detail";
-  // Virgule acceptée seulement pour l'unité de détail d'un produit vendu en fractions
-  if (!Number.isInteger(quantite) && (niveau !== "detail" || !c.fractionnable)) return { erreur: "err.virguleInterdite" };
   const ajout = r3(quantite * facteur(c, niveau));
   await sql`UPDATE produits SET stock = stock + ${ajout} WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/produits");
@@ -167,4 +179,21 @@ export async function archiverProduit(fd: FormData) {
   if (await abonnementBloque(s)) return;
   await sql`UPDATE produits SET actif = false WHERE id = ${Number(fd.get("id"))} AND boutique_id = ${s.boutiqueId}`;
   revalidatePath("/produits");
+}
+
+/** L'application apprend un mot du commerçant : « suukara » désigne ce produit. Ouvert aux vendeurs : cela n'ajoute qu'un nom. */
+export async function apprendreNom(id: number, mot: string): Promise<boolean> {
+  const s = await exigerSession();
+  const nom = String(mot).replace(/,/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!Number.isInteger(id) || nom.length < 2 || (await abonnementBloque(s))) return false;
+  const [p] = await sql`SELECT nom, autres_noms FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND actif`;
+  if (!p) return false;
+  const noms = nomsProduit(p as { nom: string; autres_noms: string | null });
+  if (noms.length > 15) return false;
+  if (!noms.some((x) => x.toLowerCase() === nom.toLowerCase())) {
+    await sql`UPDATE produits SET autres_noms = ${[...noms.slice(1), nom].join(", ")} WHERE id = ${id} AND boutique_id = ${s.boutiqueId}`;
+  }
+  revalidatePath("/ventes");
+  revalidatePath("/produits");
+  return true;
 }

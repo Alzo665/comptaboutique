@@ -8,7 +8,7 @@ import { Micro } from "@/components/Micro";
 import { useT } from "@/components/Langue";
 import { Message } from "@/components/ui";
 import { comprendre, comprendreRajout, memeProduit, niveauDit, PRODUITS_COURANTS } from "@/lib/dictee";
-import { aNiveauMoyen, estFractionnableParDefaut, nomNiveau, texteStock, UNITES_COURANTES, venteAuDetail, type Niveau } from "@/lib/unites";
+import { aNiveauMoyen, estFractionnableParDefaut, nomNiveau, nomsProduit, texteStock, UNITES_COURANTES, venteAuDetail, type Niveau } from "@/lib/unites";
 import type { Produit } from "./GestionProduits";
 
 type Fiche = { nom: string; quantite: string; unite: string; achat: string; vente: string };
@@ -41,7 +41,7 @@ export function AjoutVocal({ produits, fermer }: { produits: Produit[]; fermer: 
     const d = comprendre(phrase);
     const rajout = comprendreRajout(phrase, produits);
     // Déjà en boutique : même nom, ou phrase sans prix qui cite un produit connu (« rajoute 5 sacs de riz »)
-    const exacts = d.nom ? produits.filter((p) => memeProduit(p.nom, d.nom!)) : [];
+    const exacts = d.nom ? produits.filter((p) => nomsProduit(p).some((n) => memeProduit(n, d.nom!))) : [];
     const sansPrix = d.achat === undefined && d.vente === undefined;
     const trouves = exacts.length ? exacts : sansPrix ? rajout.produits : [];
     if (trouves.length) {

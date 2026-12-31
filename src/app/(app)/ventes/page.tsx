@@ -6,6 +6,7 @@ import { obtenirT } from "@/lib/i18n/serveur";
 import { History, Receipt } from "lucide-react";
 import { EnTetePage, TitreSection, Vide } from "@/components/Page";
 import { BadgePaiement } from "@/components/Paiement";
+import { Aide } from "@/components/Aide";
 import { VentesEnAttente } from "@/components/HorsLigne";
 import { Caisse, type ProduitCaisse } from "./Caisse";
 
@@ -19,7 +20,7 @@ export default async function PageVentes() {
   const [produits, ventes, [{ vendeurs }]] = await Promise.all([
     sql<ProduitCaisse[]>`
       SELECT id, nom, prix_vente, stock, unite, unite_gros, contenance, prix_vente_gros, fractionnable,
-             unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v FROM produits
+             unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v, autres_noms, mesures FROM produits
       WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`,
     sql`SELECT v.id, v.total, v.consigne, v.mode_paiement, v.client, v.created_at, v.hors_ligne, v.alerte, u.nom AS vendeur,
                string_agg(lv.nom_produit || ' × ' || replace(rtrim(rtrim(lv.quantite::text, '0'), '.'), '.', ',')
@@ -33,6 +34,7 @@ export default async function PageVentes() {
   return (
     <div className="space-y-8 sm:space-y-10">
       <EnTetePage titre={t("caisse.titre")} />
+      <Aide page="ventes" />
       <Caisse produits={[...produits]} gerant={gerant} />
       <VentesEnAttente />
 

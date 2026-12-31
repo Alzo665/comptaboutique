@@ -5,12 +5,12 @@ import { sql } from "@/lib/db";
 import type { Session } from "@/lib/session";
 import { etatAbonnement } from "@/lib/abonnement";
 import { obtenirArgent } from "@/lib/devise";
-import { aNiveauMoyen, consigneLigne, coutAchat, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement } from "@/lib/unites";
+import { aNiveauMoyen, consigneLigne, coutAchat, nomNiveau, prixNiveau, r3, texteQte, texteStock, unitesDeStock, venteAuDetail, type Conditionnement, type Mesure } from "@/lib/unites";
 
 type ProduitVente = Conditionnement & {
   id: number; nom: string; prix_vente: number; prix_achat: number; stock: number;
   prix_achat_gros: number | null; prix_vente_gros: number | null; fractionnable: boolean; prix_vente_moyen: number | null;
-  consigne: number | null; consigne_gros: number | null;
+  consigne: number | null; consigne_gros: number | null; mesures: Mesure[];
 };
 
 const schemaVente = z.object({
@@ -21,6 +21,9 @@ const schemaVente = z.object({
       quantite: z.number().positive().max(100000),
       unite: z.enum(["detail", "moyen", "gros"]).default("detail"),
       montant: z.number().int().positive().max(100_000_000).optional(),
+      // Petite mesure du commerçant (« verre ») ; partsVues sert seulement si elle a disparu avant l'envoi d'une vente hors ligne
+      mesure: z.string().trim().min(1).max(20).optional(),
+      partsVues: z.number().min(1).max(100000).optional(),
       // Bouteilles consignées : vrai si le client rapporte autant de vides (pas de consigne à payer)
       videsRapportes: z.boolean().default(false),
       // Prix de l'unité affiché au vendeur : sert seulement aux ventes faites hors ligne
@@ -87,7 +90,7 @@ export async function enregistrerVente(s: Session, donnees: unknown): Promise<Re
       for (const id of ids) {
         const [p] = await tx`
           SELECT id, nom, prix_vente, prix_achat, stock, unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,
-                 unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros
+                 unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, mesures
           FROM produits WHERE id = ${id} AND boutique_id = ${s.boutiqueId} AND (actif OR ${horsLigne}) FOR UPDATE`;
         if (!p) throw new ErreurVente("err.produitIntrouvable");
         produits.set(id, p);
@@ -99,33 +102,40 @@ export async function enregistrerVente(s: Session, donnees: unknown): Promise<Re
         const detail = venteAuDetail(p);
         if ((l.unite === "gros" && !detail) || (l.unite === "moyen" && !aNiveauMoyen(p))) throw new ErreurVente("err.produitIntrouvable");
         const fraction = l.montant != null || !Number.isInteger(l.quantite);
-        // Fractions et montants : seulement pour l'unité de détail d'un produit « fractionnable » (kg, litre…)
-        if (fraction && ((!p.fractionnable && !horsLigne) || l.unite !== "detail")) throw new ErreurVente("err.fractionInterdite", { nom: p.nom });
-        const prixActuel = prixNiveau(p, l.unite);
+        // Fractions, montants et petites mesures : pour tous les produits, dans leur unité de détail
+        if ((fraction || l.mesure) && l.unite !== "detail") throw new ErreurVente("err.quantite");
+        let mesure = l.mesure ? p.mesures.find((m) => m.nom === l.mesure) : undefined;
+        if (l.mesure && !mesure) {
+          if (!horsLigne || !l.partsVues || l.prixVu == null) throw new ErreurVente("err.mesureChangee", { nom: p.nom });
+          mesure = { nom: l.mesure, parts: l.partsVues, prix: l.prixVu };
+          alertePrix.add(p.nom);
+        }
+        const prixActuel = mesure ? mesure.prix : prixNiveau(p, l.unite);
         const pv = horsLigne ? l.prixVu ?? prixActuel : prixActuel;
         if (pv !== prixActuel) alertePrix.add(p.nom);
         let quantite = r3(l.quantite);
         let montantLigne: number;
         if (l.montant != null) {
-          if (pv <= 0) throw new ErreurVente("err.fractionInterdite", { nom: p.nom });
+          if (pv <= 0) throw new ErreurVente("err.sansPrix", { nom: p.nom });
           quantite = r3(l.montant / pv);
           montantLigne = l.montant;
         } else {
           montantLigne = Math.round(pv * quantite);
         }
         if (quantite <= 0) throw new ErreurVente("err.quantite");
-        const qs = unitesDeStock(p, quantite, l.unite);
+        const qs = mesure ? r3(quantite / mesure.parts) : unitesDeStock(p, quantite, l.unite);
+        if (qs <= 0) throw new ErreurVente("err.quantite");
         besoin.set(p.id, r3((besoin.get(p.id) ?? 0) + qs));
         if (r3(p.stock) < besoin.get(p.id)!) {
           if (!horsLigne) throw new ErreurVente("err.stockInsuffisant", { nom: p.nom, n: texteStock(p.stock, p) });
           alerteStock.add(p.nom);
         }
-        const cout = coutAchat(p, quantite, l.unite);
-        const unite = detail ? nomNiveau(p, l.unite) : (p.unite || null);
+        const cout = coutAchat(p, mesure ? qs : quantite, l.unite);
+        const unite = mesure ? mesure.nom : detail ? nomNiveau(p, l.unite) : (p.unite || null);
         total += montantLigne;
         benefice += montantLigne - cout;
-        details.push({ id: p.id, nom: detail ? `${p.nom} (${unite})` : p.nom, q: quantite, pv, pa: Math.round(cout / quantite), unite, qs, montant: l.montant ?? null });
-        if (!l.videsRapportes && l.montant == null) {
+        details.push({ id: p.id, nom: detail || mesure ? `${p.nom} (${unite})` : p.nom, q: quantite, pv, pa: Math.round(cout / quantite), unite, qs, montant: l.montant ?? null });
+        if (!l.videsRapportes && l.montant == null && !mesure) {
           const c = consigneLigne(p, quantite, l.unite);
           if (c.montant > 0) {
             const x = consignes.get(p.id) ?? { nom: p.nom, bouteilles: 0, casiers: 0, montant: 0 };
@@ -149,7 +159,7 @@ export async function enregistrerVente(s: Session, donnees: unknown): Promise<Re
       for (const d of details) {
         await tx`INSERT INTO lignes_vente (vente_id, produit_id, nom_produit, quantite, prix_unitaire, prix_achat, unite, quantite_stock, montant)
                  VALUES (${v.id}, ${d.id}, ${d.nom}, ${d.q}, ${d.pv}, ${d.pa}, ${d.unite}, ${d.qs}, ${d.montant})`;
-        await tx`UPDATE produits SET stock = GREATEST(0, stock - ${d.qs}) WHERE id = ${d.id}`;
+        await tx`UPDATE produits SET stock = CASE WHEN stock - ${d.qs} < 0.0005 THEN 0 ELSE stock - ${d.qs} END WHERE id = ${d.id}`;
       }
       if (modePaiement === "credit") {
         const articles = details.map((d) => `${d.nom} × ${texteQte(d.q)}`).join(", ");

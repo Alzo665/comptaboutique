@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { apprendreNom } from "../../actions/produits";
 import { Mic, X } from "lucide-react";
 import { Micro } from "@/components/Micro";
+import { ImageProduit } from "@/components/ImageProduit";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
-import { comprendreVente, niveauDit } from "@/lib/dictee";
+import { comprendre as lireNom, comprendreVente, niveauDit } from "@/lib/dictee";
 import { aNiveauMoyen, nomNiveau, prixNiveau, texteQte, venteAuDetail, type Niveau } from "@/lib/unites";
 import type { ProduitCaisse } from "./Caisse";
 
@@ -15,7 +17,7 @@ type Question = { cle: string; dit: string; quantite: number; choix: { p: Produi
 const niveaux = (p: ProduitCaisse): Niveau[] => (venteAuDetail(p) ? ["gros", ...(aNiveauMoyen(p) ? ["moyen" as const] : []), "detail"] : ["detail"]);
 
 /** Vente dictée : les articles vont dans le panier ; le boutiquier vérifie puis valide lui-même. */
-export function VenteVocale({ produits, ajouter, choisirMode, choisirClient, panierVide }: {
+export function VenteVocale({ produits: produitsBoutique, ajouter, choisirMode, choisirClient, panierVide }: {
   produits: ProduitCaisse[]; ajouter: (a: AjoutDit[]) => string | null; choisirMode: (m: string) => void; choisirClient: (c: string) => void; panierVide: boolean;
 }) {
   const t = useT();
@@ -24,19 +26,24 @@ export function VenteVocale({ produits, ajouter, choisirMode, choisirClient, pan
   const [questions, setQuestions] = useState<Question[]>([]);
   const [mis, setMis] = useState<string[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Mot inconnu : on demande une fois quel produit il désigne, puis l'application le retient
+  const [inconnu, setInconnu] = useState<{ mot: string; phrase: string } | null>(null);
+  const [appris, setAppris] = useState<Record<number, string>>({});
+  const produits = useMemo(() => produitsBoutique.map((p) => (appris[p.id] ? { ...p, autres_noms: [p.autres_noms, appris[p.id]].filter(Boolean).join(", ") } : p)), [produitsBoutique, appris]);
 
   const texte = (p: ProduitCaisse, u: Niveau, q: number) => [texteQte(q), nomNiveau(p, u), p.nom].filter(Boolean).join(" ");
 
   // Panier vidé (vente validée) : on oublie ce qui avait été mis
   if (panierVide && mis.length > 0 && questions.length === 0) setMis([]);
 
-  function comprendre(phrase: string) {
-    const v = comprendreVente(phrase, produits);
+  function comprendre(phrase: string, connus = produits) {
+    const v = comprendreVente(phrase, connus);
+    setInconnu(null);
     const surs: AjoutDit[] = [], noms: string[] = [], aDemander: Question[] = [];
     v.lignes.forEach((l, i) => {
       const p = l.produits[0];
       const q = l.quantite ?? 1;
-      if (l.montant != null && l.produits.length === 1 && p.fractionnable && p.prix_vente > 0) {
+      if (l.montant != null && l.produits.length === 1 && p.prix_vente > 0) {
         surs.push({ id: p.id, u: "detail", quantite: 0, montant: l.montant });
         noms.push(`${p.nom} (${fcfa(l.montant)})`);
         return;
@@ -50,13 +57,25 @@ export function VenteVocale({ produits, ajouter, choisirMode, choisirClient, pan
       });
       aDemander.push({ cle: `${Date.now()}${i}`, dit: l.produits.length === 1 ? [texteQte(q), l.unite, p.nom].filter(Boolean).join(" ") : "", quantite: q, choix });
     });
-    if (v.lignes.length === 0) { setMis([]); setQuestions([]); setErreur(t("voix.aucunProduit", { phrase })); }
+    if (v.lignes.length === 0) { setMis([]); setQuestions([]); 
+      const mot = lireNom(phrase).nom;
+      if (mot && mot.length >= 2) { setErreur(null); setInconnu({ mot, phrase }); } else setErreur(t("voix.aucunProduit", { phrase }));
+    }
     else {
       const probleme = surs.length ? ajouter(surs) : null;
       setErreur(probleme); setMis(probleme ? [] : noms); setQuestions(aDemander);
     }
     if (v.mode) choisirMode(v.mode);
     if (v.client) choisirClient(v.client);
+  }
+
+  async function apprendre(id: number) {
+    if (!inconnu) return;
+    const { mot, phrase } = inconnu;
+    const suite = { ...appris, [id]: [appris[id], mot].filter(Boolean).join(", ") };
+    setAppris(suite);
+    comprendre(phrase, produitsBoutique.map((p) => (suite[p.id] ? { ...p, autres_noms: [p.autres_noms, suite[p.id]].filter(Boolean).join(", ") } : p)));
+    try { await apprendreNom(id, mot); } catch { /* sans réseau : retenu seulement jusqu'à la fermeture de la page */ }
   }
 
   function repondre(question: Question, c: { p: ProduitCaisse; u: Niveau }) {
@@ -75,7 +94,7 @@ export function VenteVocale({ produits, ajouter, choisirMode, choisirClient, pan
         <h2 className="titre-section">{t("voix.vendre")}</h2>
         <button type="button" className="btn-icone" onClick={() => setOuvert(false)} aria-label={t("commun.fermer")}><X size={18} aria-hidden /></button>
       </div>
-      <Micro surPhrase={comprendre} exemple={t("voix.exempleVente")} />
+      <Micro surPhrase={(phrase) => comprendre(phrase)} exemple={t("voix.exempleVente")} />
       {mis.length > 0 && !panierVide && <p role="status" className="bandeau-ok">{t("voix.panier", { liste: mis.join(", ") })}</p>}
       {questions.map((q) => (
         <div key={q.cle} className="space-y-2 rounded-2xl bg-or-50 p-3 ring-1 ring-inset ring-or-600/15">
@@ -89,6 +108,18 @@ export function VenteVocale({ produits, ajouter, choisirMode, choisirClient, pan
           </div>
         </div>
       ))}
+      {inconnu && (
+        <div className="space-y-2 rounded-2xl bg-or-50 p-3 ring-1 ring-inset ring-or-600/15">
+          <p className="text-sm font-semibold text-or-800">{t("voix.motInconnu", { mot: inconnu.mot })}</p>
+          <div className="barre-defilement-fine grid max-h-64 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+            {produits.map((p) => (
+              <button key={p.id} type="button" onClick={() => void apprendre(p.id)} className="flex flex-col items-center gap-1 rounded-xl border border-encre-200 bg-white p-2 text-center active:translate-y-px">
+                <ImageProduit p={p} taille={36} /><span className="line-clamp-2 text-xs font-semibold text-encre-800">{p.nom}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {erreur && <p role="alert" className="bandeau-danger">{erreur}</p>}
     </section>
   );

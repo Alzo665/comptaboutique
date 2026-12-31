@@ -3,7 +3,7 @@
  * « Riz parfumé 10 sacs acheté 15 000 vendu 17 000 » → nom, quantité, unité, prix d'achat, prix de vente.
  * Module pur : rien n'est enregistré ici, le boutiquier vérifie toujours avant.
  */
-import { aNiveauMoyen, venteAuDetail, type Conditionnement, type Niveau } from "./unites";
+import { aNiveauMoyen, nomsProduit, venteAuDetail, type Conditionnement, type Niveau } from "./unites";
 
 export type Dictee = { nom?: string; quantite?: number; unite?: string; achat?: number; vente?: number };
 
@@ -173,7 +173,7 @@ export function comprendre(phrase: string): Dictee {
 /* Produits déjà dans la boutique : rajout de stock et vente à la voix */
 /* ------------------------------------------------------------------ */
 
-type ProduitConnu = Conditionnement & { id: number; nom: string; prix_vente: number; fractionnable: boolean };
+type ProduitConnu = Conditionnement & { id: number; nom: string; prix_vente: number; fractionnable: boolean; autres_noms?: string | null };
 
 /** Mot comparable : sans accent, sans pluriel, unités ramenées à une seule écriture (« kilos » → « kg »). */
 const racine = (m: string) => {
@@ -181,7 +181,7 @@ const racine = (m: string) => {
   const u = CONTENANTS[s] ?? MESURES[s];
   return u ? sansAccent(u) : s.length > 3 ? s.replace(/[sx]$/, "") : s;
 };
-const motsDuNom = (nom: string) => decouper(nom).filter((x) => x.s !== "," && !VIDES.test(x.s)).map((x) => racine(x.s));
+const motsDuNom = (nom: string) => decouper(nom).filter((x) => x.s !== "," && !VIDES.test(x.s)).map((x) => racine(x.s)).filter(Boolean);
 
 /** Deux noms désignent le même produit (casse, accents, pluriel et petits mots ignorés). */
 export function memeProduit(a: string, b: string): boolean {
@@ -193,7 +193,8 @@ type Mention<P> = { debut: number; fin: number; produits: P[] };
 
 /** Cherche dans la phrase les produits de la boutique. « riz » suffit pour « Riz parfumé » ; plusieurs possibles = au boutiquier de choisir. */
 function trouverMentions<P extends ProduitConnu>(j: Jeton[], produits: P[]): Mention<P>[] {
-  const noms = produits.map((p) => ({ p, mots: motsDuNom(p.nom) })).filter((x) => x.mots.length > 0);
+  // Chaque produit est cherché sous tous ses noms, ceux du commerçant compris
+  const noms = produits.flatMap((p) => nomsProduit(p).map((n) => ({ p, mots: motsDuNom(n) }))).filter((x) => x.mots.length > 0);
   const r: Mention<P>[] = [];
   for (let i = 0; i < j.length; i++) {
     if (j[i].s === "," || VIDES.test(j[i].s) || j[i].n !== undefined) continue;
@@ -214,7 +215,7 @@ function trouverMentions<P extends ProduitConnu>(j: Jeton[], produits: P[]): Men
     if (!mieux) continue;
     const complets = candidats.filter((c) => c.complet);
     const gardes = complets.length ? complets : candidats;
-    r.push({ debut: i, fin: gardes[0].fin, produits: gardes.map((c) => c.p) });
+    r.push({ debut: i, fin: gardes[0].fin, produits: [...new Set(gardes.map((c) => c.p))] });
     i = gardes[0].fin - 1;
   }
   return r;

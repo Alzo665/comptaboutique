@@ -5,6 +5,7 @@ import { dateCourte } from "@/lib/format";
 import { obtenirArgent } from "@/lib/devise";
 import { obtenirT } from "@/lib/i18n/serveur";
 import { EnTetePage, TitreSection, Valeur, Vide } from "@/components/Page";
+import { Aide } from "@/components/Aide";
 import { BadgeCategorie, styleCategorie } from "@/components/CategorieDepense";
 import { supprimerDepense } from "../../actions/depenses";
 import { FormDepense } from "./FormDepense";
@@ -27,6 +28,7 @@ export default async function PageDepenses() {
   return (
     <div className="space-y-8 sm:space-y-10">
       <EnTetePage titre={t("dep.titre")} />
+      <Aide page="depenses" />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <FormDepense />
         <section className="carte">

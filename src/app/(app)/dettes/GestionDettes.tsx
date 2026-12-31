@@ -7,6 +7,7 @@ import { BoutonEnvoi, Formulaire, Message } from "@/components/ui";
 import { dateCourte } from "@/lib/format";
 import { useArgent } from "@/components/Devise";
 import { useT } from "@/components/Langue";
+import { Aide } from "@/components/Aide";
 import { EnTetePage, Stat, TitreSection, Vide } from "@/components/Page";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, Check, CircleCheck, Clock, HandCoins, Mic, Phone, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
 
@@ -82,6 +83,8 @@ export function GestionDettes({ dettes }: { dettes: Dette[] }) {
           </div>
         }
       />
+
+      <Aide page="dettes" />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Stat libelle={t("dettes.clientsDoivent")} valeur={fcfa(totalClients)} icone={ArrowDownLeft} teinte="marque" ton="pos" />

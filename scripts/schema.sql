@@ -202,3 +202,16 @@ ALTER TABLE ventes ADD COLUMN IF NOT EXISTS ref_client TEXT;
 ALTER TABLE ventes ADD COLUMN IF NOT EXISTS hors_ligne BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE ventes ADD COLUMN IF NOT EXISTS alerte JSONB;
 CREATE UNIQUE INDEX IF NOT EXISTS ventes_ref_client_idx ON ventes(boutique_id, ref_client) WHERE ref_client IS NOT NULL;
+
+-- Vente au détail de toute petite quantité (« pour 5 F ») : 6 décimales au lieu de 3. Ne s'exécute qu'une fois.
+DO $$
+BEGIN
+  IF (SELECT numeric_scale FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'produits' AND column_name = 'stock') = 3 THEN
+    ALTER TABLE produits ALTER COLUMN stock TYPE NUMERIC(18,6), ALTER COLUMN seuil_alerte TYPE NUMERIC(18,6);
+    ALTER TABLE lignes_vente ALTER COLUMN quantite TYPE NUMERIC(18,6), ALTER COLUMN quantite_stock TYPE NUMERIC(18,6);
+  END IF;
+END $$;
+-- Les mots du commerçant : autres noms du produit (séparés par des virgules) et petites mesures de vente
+-- mesures = [{"nom": "verre", "parts": 20, "prix": 50}] : 20 verres dans 1 unité de détail (1 kg), 50 F le verre
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS autres_noms TEXT;
+ALTER TABLE produits ADD COLUMN IF NOT EXISTS mesures JSONB NOT NULL DEFAULT '[]';

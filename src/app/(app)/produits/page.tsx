@@ -11,18 +11,19 @@ import { GestionProduits, type Produit } from "./GestionProduits";
 
 export const dynamic = "force-dynamic";
 
-export default async function PageProduits() {
+export default async function PageProduits({ searchParams }: { searchParams: Promise<{ ajouter?: string }> }) {
+  const { ajouter } = await searchParams;
   const s = await exigerGerant();
   const produits = await sql<Produit[]>`
     SELECT id, nom, categorie, prix_achat, prix_vente, stock, seuil_alerte,
            unite, unite_gros, contenance, prix_achat_gros, prix_vente_gros, fractionnable,
-           unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v
+           unite_moyen, contenance_moyen, prix_vente_moyen, consigne, consigne_gros, icone, photo_v, autres_noms, mesures
     FROM produits WHERE boutique_id = ${s.boutiqueId} AND actif ORDER BY nom`;
   const t = await obtenirT();
   const total = produits.reduce((a, p) => { const v = valeurStock(p); return { achat: a.achat + v.achat, vente: a.vente + v.vente }; }, { achat: 0, vente: 0 });
   return (
     <div className="space-y-6">
-      <GestionProduits produits={[...produits]} valeurStock={total.achat} />
+      <GestionProduits produits={[...produits]} valeurStock={total.achat} ouvrirAjout={ajouter === "1"} />
       {produits.some((p) => p.consigne || p.consigne_gros) && (
         <Link href="/consignes" className="carte-lien group flex items-center justify-between gap-3">
           <span className="flex items-center gap-3 font-semibold text-encre-900"><PastilleIcone icone={BottleWine} teinte="or" />{t("consigne.titrePage")}</span>

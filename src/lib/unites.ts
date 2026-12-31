@@ -33,11 +33,22 @@ export function nomNiveau(p: Conditionnement, u: Niveau): string {
   return p.unite;
 }
 
-/** Arrondi à 3 décimales (les quantités sont stockées en NUMERIC(14,3)). */
-export const r3 = (x: number) => Math.round(x * 1000) / 1000;
+/** Arrondi des quantités : 6 décimales, comme dans la base (NUMERIC(18,6)), pour vendre même « pour 5 F ». */
+export const r3 = (x: number) => Math.round(x * 1e6) / 1e6;
 
-/** « 0,5 », « 12 », « 1,25 » */
+/** Petite mesure du commerçant : 20 verres dans 1 kg, 50 F le verre. */
+export type Mesure = { nom: string; parts: number; prix: number };
+/** Tous les noms d'un produit : son nom, puis ceux que le commerçant a ajoutés. */
+export const nomsProduit = (p: { nom: string; autres_noms?: string | null }): string[] =>
+  [p.nom, ...(p.autres_noms ?? "").split(",").map((x) => x.trim()).filter(Boolean)];
+const simple = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Recherche dans tous les noms, sans tenir compte des accents ni des majuscules. */
+export const correspond = (p: { nom: string; autres_noms?: string | null; categorie?: string | null }, recherche: string) =>
+  simple([...nomsProduit(p), p.categorie ?? ""].join(" ")).includes(simple(recherche.trim()));
+
+/** « 0,5 », « 12 », « 1,25 » ; les toutes petites quantités gardent 2 chiffres utiles (« 0,00089 »). */
 export function texteQte(x: number): string {
+  if (x > 0 && x < 0.01) return new Intl.NumberFormat("fr-FR", { maximumSignificantDigits: 2 }).format(x);
   return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(r3(x));
 }
 
